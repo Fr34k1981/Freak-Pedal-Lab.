@@ -156,7 +156,7 @@ class MainActivity : Activity() {
             }
             output.text = formatRawDescriptors(raw)
         } catch (e: Exception) {
-            output.text = "Falha ao ler descritores: \${e.javaClass.simpleName}: \${e.message ?: "sem detalhes"}"
+            output.text = "Falha ao ler descritores: ${e.javaClass.simpleName}: ${e.message ?: "sem detalhes"}"
         } finally {
             connection.close()
         }
@@ -167,7 +167,7 @@ class MainActivity : Activity() {
         out.appendLine("FREAK PEDAL LAB — LEITURA DE DESCRITORES")
         out.appendLine("Modo: somente leitura via UsbDeviceConnection.getRawDescriptors()")
         out.appendLine("Nenhuma interface foi reivindicada; nenhum endpoint MIDI/áudio foi acessado.")
-        out.appendLine("Bytes retornados: \${raw.size}")
+        out.appendLine("Bytes retornados: ${raw.size}")
         out.appendLine()
 
         var offset = 0
@@ -176,7 +176,7 @@ class MainActivity : Activity() {
             val length = raw[offset].toInt() and 0xFF
             val type = raw[offset + 1].toInt() and 0xFF
             if (length < 2 || offset + length > raw.size) {
-                out.appendLine("ERRO/FINAL: descritor inválido ou truncado no offset \$offset (bLength=\$length).")
+                out.appendLine("ERRO/FINAL: descritor inválido ou truncado no offset $offset (bLength=$length).")
                 break
             }
 
@@ -202,7 +202,7 @@ class MainActivity : Activity() {
                 val cls = raw[offset + 5].toInt() and 0xFF
                 val sub = raw[offset + 6].toInt() and 0xFF
                 val proto = raw[offset + 7].toInt() and 0xFF
-                detail = " — interface \$iface alt=\$alt class=0x%02X subclass=0x%02X protocol=0x%02X".format(cls, sub, proto)
+                detail = " — interface $iface alt=$alt class=0x%02X subclass=0x%02X protocol=0x%02X".format(cls, sub, proto)
             } else if (type == 0x24 && length >= 3) {
                 val subtype = raw[offset + 2].toInt() and 0xFF
                 detail = when (subtype) {
@@ -217,8 +217,8 @@ class MainActivity : Activity() {
                 detail = " — CS_ENDPOINT / subtype 0x%02X".format(subtype)
             }
 
-            out.appendLine("#\$descriptorIndex offset=\$offset length=\$length type=0x%02X %s%s".format(type, label, detail))
-            out.appendLine("  \$bytes")
+            out.appendLine("#$descriptorIndex offset=$offset length=$length type=0x%02X %s%s".format(type, label, detail))
+            out.appendLine("  $bytes")
             descriptorIndex++
             offset += length
         }
@@ -230,7 +230,7 @@ class MainActivity : Activity() {
                 (raw[i + 2].toInt() and 0xFF) == 0x01
         }
         out.appendLine()
-        out.appendLine("Descritor MIDI Streaming HEADER: \${if (hasMidiHeader) "possível ocorrência encontrada — verificar contexto" else "não localizado neste buffer bruto"}")
+        out.appendLine("Descritor MIDI Streaming HEADER: ${if (hasMidiHeader) "possível ocorrência encontrada — verificar contexto" else "não localizado neste buffer bruto"}")
         out.appendLine("Nota: ausência no buffer não prova ausência no dispositivo; o Android pode expor apenas parte dos descritores.")
         return out.toString()
     }
