@@ -2,46 +2,46 @@ package com.freakpedallab.mobile
 
 import android.app.Activity
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.hardware.usb.UsbConstants
-import android.hardware.usb.UsbDevice
-import android.hardware.usb.UsbManager
+import android.content.*
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.hardware.usb.*
 import android.os.Build
 import android.os.Bundle
-import android.view.ViewGroup
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
+import android.view.Gravity
+import android.widget.*
 
-/**
- * Passive USB inventory only.
- *
- * This first milestone deliberately does not claim MIDI communication and
- * does not send control, SysEx, memory-write, IR, or firmware commands.
- */
+/** Visual pedalboard prototype. Controls are local only; no MIDI/SysEx is transmitted. */
 class MainActivity : Activity() {
     private lateinit var usbManager: UsbManager
     private lateinit var output: TextView
-    private val permissionAction by lazy { "$packageName.USB_PERMISSION" }
+    private lateinit var usbStatus: TextView
+    private lateinit var effectPanel: LinearLayout
+    private val permissionAction by lazy { packageName + ".USB_PERMISSION" }
+    private var selectedEffect = "DRIVE"
+    private var selectedPreset = "Clean Glass"
+    private val purple = Color.rgb(190, 65, 255)
+    private val cyan = Color.rgb(40, 205, 255)
+    private val panel = Color.rgb(22, 24, 39)
+    private val muted = Color.rgb(160, 168, 190)
 
     private val permissionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != permissionAction) return
-            val device = if (Build.VERSION.SDK_INT >= 33) {
+            val device = if (Build.VERSION.SDK_INT >= 33)
                 intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
-            } else {
+            else {
                 @Suppress("DEPRECATION")
                 intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
             }
             val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
-            output.text = if (device != null && granted) {
-                describeDevice(device, "Permissão USB concedida. Inventário passivo:")
+            if (device != null && granted) {
+                usbStatus.text = "● USB CONECTADA • " + hex(device.vendorId) + ":" + hex(device.productId)
+                output.text = describeDevice(device)
             } else {
-                "Permissão USB não concedida. Nenhum dado foi enviado ao dispositivo."
+                usbStatus.text = "USB NÃO AUTORIZADA"
+                output.text = "Permissão USB não concedida. Nenhum dado foi enviado."
             }
         }
     }
@@ -49,241 +49,288 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         usbManager = getSystemService(Context.USB_SERVICE) as UsbManager
-
-        val title = TextView(this).apply {
-            text = "FREAK PEDAL LAB  •  MOBILE"
-            textSize = 20f
-            setPadding(20, 24, 20, 8)
-        }
-        val subtitle = TextView(this).apply {
-            text = "Diagnóstico USB passivo — versão 0.2.0"
-            textSize = 14f
-            setPadding(20, 0, 20, 16)
-        }
-        output = TextView(this).apply {
-            textSize = 14f
-            setTextIsSelectable(true)
-            setPadding(20, 16, 20, 24)
-            text = "Conecte a Cube Baby com um cabo USB-OTG e toque em “Examinar USB”."
-        }
-        val scanButton = Button(this).apply {
-            text = "Examinar USB"
-            setOnClickListener { scanDevices() }
-        }
-        val descriptorButton = Button(this).apply {
-            text = "Ler descritores USB (somente leitura)"
-            setOnClickListener { inspectConnectedDescriptors() }
-        }
-
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(title)
-            addView(subtitle)
-            addView(scanButton, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(16, 8, 16, 4) })
-            addView(descriptorButton, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(16, 4, 16, 8) })
-            addView(output)
-        }
-        setContentView(ScrollView(this).apply { addView(content) })
+        window.statusBarColor = Color.rgb(7, 8, 17)
+        window.navigationBarColor = Color.rgb(7, 8, 17)
+        buildInterface()
+        refreshUsbStatus()
     }
+
+    private fun buildInterface() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(7, 8, 17))
+        }
+        val scroll = ScrollView(this)
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(18))
+        }
+        scroll.addView(page)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, dp(5))
+        }
+        header.addView(label("◈", 38f, purple, true))
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brand.addView(label("FREAK", 27f, Color.WHITE, true))
+        brand.addView(label("PEDAL LAB", 17f, purple, true))
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(label("MOBILE 0.3.0", 12f, purple, true))
+        page.addView(header)
+        page.addView(label("SEU SOM. SEU CONTROLE.", 11f, muted, true).apply {
+            gravity = Gravity.END
+            setPadding(0, 0, dp(3), dp(14))
+        })
+
+        val deviceCard = card()
+        deviceCard.addView(label("CUBE BABY", 22f, Color.WHITE, true))
+        usbStatus = label("USB NÃO CONECTADA", 16f, Color.rgb(255, 190, 55), true)
+        usbStatus.setPadding(0, dp(8), 0, dp(4))
+        deviceCard.addView(usbStatus)
+        deviceCard.addView(label("VID 301A • PID 5555 • 7 interfaces (última leitura)", 12f, muted))
+        page.addView(deviceCard)
+
+        page.addView(section("CADEIA DE EFEITOS"))
+        val chain = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val names = listOf("COMP", "DRIVE", "AMP", "MOD", "DELAY", "REVERB")
+        val glyphs = listOf("◉", "●", "▦", "∿", "◷", "◇")
+        val colors = listOf(Color.LTGRAY, Color.rgb(255,145,35), cyan, purple, Color.rgb(55,220,115), Color.rgb(30,190,220))
+        names.forEachIndexed { index, name ->
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(2), dp(9), dp(2), dp(9))
+                background = rounded(if (selectedEffect == name) Color.rgb(65,30,88) else panel,
+                    if (selectedEffect == name) purple else Color.rgb(55,60,82), 11)
+                setOnClickListener { selectedEffect = name; showEffectPanel() }
+            }
+            tile.addView(label(glyphs[index], 25f, colors[index], true))
+            tile.addView(label(name, 9f, Color.WHITE, true))
+            chain.addView(tile, LinearLayout.LayoutParams(0, dp(78), 1f).apply {
+                setMargins(dp(2), 0, dp(2), 0)
+            })
+        }
+        page.addView(chain)
+
+        effectPanel = card()
+        page.addView(effectPanel)
+        showEffectPanel()
+
+        page.addView(section("PRESETS"))
+        val presets = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("Clean Glass", "Blues Drive", "Classic Rock").forEachIndexed { index, name ->
+            val tint = listOf(Color.rgb(255,174,40), cyan, purple)[index]
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(8), dp(10), dp(5), dp(9))
+                background = rounded(if (selectedPreset == name) Color.rgb(54,37,28) else panel, tint, 10)
+                setOnClickListener {
+                    selectedPreset = name
+                    Toast.makeText(this@MainActivity, "Preset visual: " + name, Toast.LENGTH_SHORT).show()
+                    buildInterface()
+                }
+            }
+            item.addView(label("★", 18f, tint, true))
+            item.addView(label(name, 11f, Color.WHITE, true))
+            item.addView(label("▂ ▅ ▇ ▃", 11f, tint))
+            presets.addView(item, LinearLayout.LayoutParams(0, dp(88), 1f).apply {
+                setMargins(dp(3), 0, dp(3), 0)
+            })
+        }
+        page.addView(presets)
+
+        page.addView(section("CONEXÃO E INVESTIGAÇÃO"))
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(action("EXAMINAR USB") { scanDevices() }, LinearLayout.LayoutParams(0, dp(46), 1f))
+        actions.addView(action("LER DESCRITORES") { inspectDescriptors() }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(8) })
+        page.addView(actions)
+        page.addView(label("MIDI: EM INVESTIGAÇÃO • CONTROLES VISUAIS NÃO ENVIAM DADOS À PEDALEIRA", 10f, Color.rgb(255,190,55), true).apply {
+            setPadding(dp(3), dp(12), dp(3), dp(8))
+        })
+        output = label("Relatório USB aparecerá aqui quando você examinar o dispositivo.", 12f, muted)
+        output.setTextIsSelectable(true)
+        output.setPadding(dp(10), dp(10), dp(10), dp(10))
+        output.background = rounded(Color.rgb(13,15,26), Color.rgb(48,53,73), 10)
+        page.addView(output)
+
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(9), dp(4), dp(9))
+            setBackgroundColor(Color.rgb(12,13,25))
+        }
+        listOf("▣\nPEDAL", "☷\nPRESETS", "♧\nUSB", "⚙\nAJUSTES").forEachIndexed { i, name ->
+            nav.addView(label(name, 11f, if (i == 0) purple else muted, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(5), dp(3), dp(5), dp(3))
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        root.addView(nav)
+        setContentView(root)
+    }
+
+    private fun showEffectPanel() {
+        effectPanel.removeAllViews()
+        val tint = if (selectedEffect == "DRIVE") Color.rgb(255,155,45) else purple
+        effectPanel.addView(label("▣   " + selectedEffect, 20f, tint, true))
+        effectPanel.addView(label("CONTROLES VISUAIS • MODO DEMONSTRAÇÃO", 10f, muted, true))
+        addControl("GAIN", 65, tint)
+        addControl("TONE", 50, tint)
+        addControl("LEVEL", 75, tint)
+    }
+
+    private fun addControl(name: String, initial: Int, tint: Int) {
+        val value = label(name + "   " + initial + "%", 13f, Color.WHITE, true)
+        effectPanel.addView(value)
+        val seek = SeekBar(this).apply {
+            max = 100
+            progress = initial
+            progressTintList = android.content.res.ColorStateList.valueOf(tint)
+            thumbTintList = android.content.res.ColorStateList.valueOf(tint)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    value.text = name + "   " + progress + "%"
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) {}
+                override fun onStopTrackingTouch(bar: SeekBar?) {}
+            })
+        }
+        effectPanel.addView(seek)
+    }
+
+    private fun scanDevices() {
+        val device = usbManager.deviceList.values.firstOrNull()
+        if (device == null) {
+            usbStatus.text = "USB NÃO CONECTADA"
+            output.text = "Nenhum dispositivo USB encontrado. Verifique o cabo OTG."
+        } else if (usbManager.hasPermission(device)) {
+            usbStatus.text = "● USB CONECTADA • " + hex(device.vendorId) + ":" + hex(device.productId)
+            output.text = describeDevice(device)
+        } else {
+            usbStatus.text = "DISPOSITIVO ENCONTRADO • AUTORIZAÇÃO PENDENTE"
+            output.text = describeDevice(device)
+        }
+    }
+
+    private fun inspectDescriptors() {
+        val device = usbManager.deviceList.values.firstOrNull()
+        if (device == null) { output.text = "Nenhum dispositivo USB encontrado."; return }
+        if (!usbManager.hasPermission(device)) {
+            output.text = "Permissão USB necessária. Autorize o dispositivo primeiro."
+            requestPermission(device); return
+        }
+        val connection = usbManager.openDevice(device)
+        if (connection == null) { output.text = "Não foi possível abrir o dispositivo para leitura."; return }
+        try {
+            val raw = connection.rawDescriptors
+            output.text = if (raw == null || raw.isEmpty()) "Android não retornou descritores brutos." else formatDescriptors(raw)
+        } catch (e: Exception) {
+            output.text = "Falha na leitura: " + e.javaClass.simpleName + ": " + (e.message ?: "sem detalhes")
+        } finally { connection.close() }
+    }
+
+    private fun formatDescriptors(raw: ByteArray): String {
+        val result = StringBuilder()
+        result.append("FREAK PEDAL LAB — DESCRITORES USB\nModo somente leitura • Bytes: " + raw.size + "\n\n")
+        var offset = 0
+        var index = 0
+        while (offset + 1 < raw.size) {
+            val length = raw[offset].toInt() and 255
+            val type = raw[offset + 1].toInt() and 255
+            if (length < 2 || offset + length > raw.size) {
+                result.append("Descritor inválido/truncado no offset " + offset + " (bLength=" + length + ").\n")
+                break
+            }
+            val bytes = (offset until offset + length).joinToString(" ") { "%02X".format(raw[it].toInt() and 255) }
+            val label = when (type) {
+                1 -> "DEVICE"; 2 -> "CONFIGURATION"; 4 -> "INTERFACE"; 5 -> "ENDPOINT"
+                0x24 -> "CLASS-SPECIFIC INTERFACE"; 0x25 -> "CLASS-SPECIFIC ENDPOINT"; else -> "UNKNOWN"
+            }
+            result.append("#" + index + " offset=" + offset + " length=" + length + " type=0x" + "%02X".format(type) + " " + label + "\n  " + bytes + "\n")
+            index++; offset += length
+        }
+        result.append("\nA ausência neste buffer não prova ausência de descritores MIDI.")
+        return result.toString()
+    }
+
+    private fun describeDevice(device: UsbDevice): String {
+        val b = StringBuilder()
+        b.append("Dispositivo detectado\nNome: " + device.deviceName)
+        b.append("\nVID: 0x" + hex(device.vendorId) + "\nPID: 0x" + hex(device.productId))
+        b.append("\nFabricante: " + (device.manufacturerName ?: "não informado"))
+        b.append("\nProduto: " + (device.productName ?: "não informado"))
+        b.append("\nInterfaces: " + device.interfaceCount)
+        b.append("\nPermissão: " + if (usbManager.hasPermission(device)) "concedida" else "não concedida")
+        for (i in 0 until device.interfaceCount) {
+            val intf = device.getInterface(i)
+            b.append("\n\nInterface " + i + ":\nClasse: " + intf.interfaceClass + "\nSubclasse: " + intf.interfaceSubclass + "\nProtocolo: " + intf.interfaceProtocol)
+            for (e in 0 until intf.endpointCount) {
+                val ep = intf.getEndpoint(e)
+                val direction = if (ep.direction == UsbConstants.USB_DIR_IN) "IN" else "OUT"
+                val type = when (ep.type) {
+                    UsbConstants.USB_ENDPOINT_XFER_BULK -> "BULK"
+                    UsbConstants.USB_ENDPOINT_XFER_INT -> "INTERRUPT"
+                    UsbConstants.USB_ENDPOINT_XFER_ISOC -> "ISOCHRONOUS"
+                    else -> "CONTROL/UNKNOWN"
+                }
+                b.append("\n  Endpoint " + e + ": " + direction + " / " + type + " / 0x" + ep.address.toString(16))
+            }
+        }
+        b.append("\n\nInventário passivo. MIDI ainda não validado.")
+        return b.toString()
+    }
+
+    private fun requestPermission(device: UsbDevice) {
+        val intent = Intent(permissionAction).setPackage(packageName)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+        usbManager.requestPermission(device, PendingIntent.getBroadcast(this, 0, intent, flags))
+    }
+
+    private fun refreshUsbStatus() {
+        val device = usbManager.deviceList.values.firstOrNull()
+        if (device != null && usbManager.hasPermission(device))
+            usbStatus.text = "● USB CONECTADA • " + hex(device.vendorId) + ":" + hex(device.productId)
+    }
+
+    private fun card() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(14), dp(14), dp(14), dp(14))
+        background = rounded(panel, Color.rgb(70,68,105), 16)
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(15) }
+    }
+    private fun section(value: String) = label(value, 13f, muted, true).apply {
+        setPadding(dp(3), dp(5), 0, dp(9))
+    }
+    private fun label(value: String, size: Float, color: Int, bold: Boolean = false) =
+        TextView(this).apply {
+            text = value; textSize = size; setTextColor(color)
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+        }
+    private fun action(name: String, callback: () -> Unit) = Button(this).apply {
+        text = name; textSize = 10f; setTextColor(Color.WHITE)
+        background = rounded(Color.rgb(35,25,53), purple, 10)
+        setOnClickListener { callback() }
+    }
+    private fun rounded(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
+        setColor(fill); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), stroke)
+    }
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    private fun hex(value: Int) = value.toString(16).uppercase().padStart(4, '0')
 
     override fun onStart() {
         super.onStart()
         val filter = IntentFilter(permissionAction)
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(permissionReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(permissionReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        else {
             @Suppress("DEPRECATION")
             registerReceiver(permissionReceiver, filter)
         }
     }
-
     override fun onStop() {
-        try {
-            unregisterReceiver(permissionReceiver)
-        } catch (_: IllegalArgumentException) {
-            // Receiver was not registered.
-        }
+        try { unregisterReceiver(permissionReceiver) } catch (_: IllegalArgumentException) {}
         super.onStop()
-    }
-
-    private fun scanDevices() {
-        val devices = usbManager.deviceList.values.toList()
-        if (devices.isEmpty()) {
-            output.text = "Nenhum dispositivo USB encontrado.\n\nVerifique o cabo OTG, a conexão e a alimentação da pedaleira."
-            return
-        }
-
-        val report = devices.joinToString("\n\n------------------------------\n\n") { device ->
-            describeDevice(device, "Dispositivo detectado:")
-        }
-        output.text = report
-    }
-
-
-    /**
-     * Reads Android's raw USB descriptor buffer only.
-     * Does not claim interfaces or transfer data to audio/MIDI endpoints.
-     */
-    private fun inspectConnectedDescriptors() {
-        val device = usbManager.deviceList.values.firstOrNull()
-        if (device == null) {
-            output.text = "Nenhum dispositivo USB encontrado."
-            return
-        }
-        if (!usbManager.hasPermission(device)) {
-            output.text = "Permissão USB necessária. Toque em Examinar USB e autorize o dispositivo."
-            requestUsbPermission(device)
-            return
-        }
-
-        val connection = usbManager.openDevice(device)
-        if (connection == null) {
-            output.text = "Não foi possível abrir o dispositivo para leitura dos descritores."
-            return
-        }
-
-        try {
-            val raw = connection.rawDescriptors
-            if (raw == null || raw.isEmpty()) {
-                output.text = "Android não retornou descritores USB brutos para este dispositivo."
-                return
-            }
-            output.text = formatRawDescriptors(raw)
-        } catch (e: Exception) {
-            output.text = "Falha ao ler descritores: ${e.javaClass.simpleName}: ${e.message ?: "sem detalhes"}"
-        } finally {
-            connection.close()
-        }
-    }
-
-    private fun formatRawDescriptors(raw: ByteArray): String {
-        val out = StringBuilder()
-        out.appendLine("FREAK PEDAL LAB — LEITURA DE DESCRITORES")
-        out.appendLine("Modo: somente leitura via UsbDeviceConnection.getRawDescriptors()")
-        out.appendLine("Nenhuma interface foi reivindicada; nenhum endpoint MIDI/áudio foi acessado.")
-        out.appendLine("Bytes retornados: ${raw.size}")
-        out.appendLine()
-
-        var offset = 0
-        var descriptorIndex = 0
-        while (offset + 1 < raw.size) {
-            val length = raw[offset].toInt() and 0xFF
-            val type = raw[offset + 1].toInt() and 0xFF
-            if (length < 2 || offset + length > raw.size) {
-                out.appendLine("ERRO/FINAL: descritor inválido ou truncado no offset $offset (bLength=$length).")
-                break
-            }
-
-            val bytes = (offset until offset + length).joinToString(" ") {
-                "%02X".format(raw[it].toInt() and 0xFF)
-            }
-            val label = when (type) {
-                0x01 -> "DEVICE"
-                0x02 -> "CONFIGURATION"
-                0x04 -> "INTERFACE"
-                0x05 -> "ENDPOINT"
-                0x0B -> "INTERFACE ASSOCIATION"
-                0x21 -> "HID"
-                0x24 -> "CLASS-SPECIFIC INTERFACE"
-                0x25 -> "CLASS-SPECIFIC ENDPOINT"
-                else -> "UNKNOWN"
-            }
-
-            var detail = ""
-            if (type == 0x04 && length >= 9) {
-                val iface = raw[offset + 2].toInt() and 0xFF
-                val alt = raw[offset + 3].toInt() and 0xFF
-                val cls = raw[offset + 5].toInt() and 0xFF
-                val sub = raw[offset + 6].toInt() and 0xFF
-                val proto = raw[offset + 7].toInt() and 0xFF
-                detail = " — interface $iface alt=$alt class=0x%02X subclass=0x%02X protocol=0x%02X".format(cls, sub, proto)
-            } else if (type == 0x24 && length >= 3) {
-                val subtype = raw[offset + 2].toInt() and 0xFF
-                detail = when (subtype) {
-                    0x01 -> " — CS_INTERFACE / HEADER"
-                    0x02 -> " — CS_INTERFACE / MIDI IN JACK"
-                    0x03 -> " — CS_INTERFACE / MIDI OUT JACK"
-                    0x04 -> " — CS_INTERFACE / ELEMENT"
-                    else -> " — CS_INTERFACE / subtype 0x%02X".format(subtype)
-                }
-            } else if (type == 0x25 && length >= 3) {
-                val subtype = raw[offset + 2].toInt() and 0xFF
-                detail = " — CS_ENDPOINT / subtype 0x%02X".format(subtype)
-            }
-
-            out.appendLine("#$descriptorIndex offset=$offset length=$length type=0x%02X %s%s".format(type, label, detail))
-            out.appendLine("  $bytes")
-            descriptorIndex++
-            offset += length
-        }
-
-        val hasMidiHeader = raw.indices.any { i ->
-            i + 2 < raw.size &&
-                (raw[i].toInt() and 0xFF) >= 3 &&
-                (raw[i + 1].toInt() and 0xFF) == 0x24 &&
-                (raw[i + 2].toInt() and 0xFF) == 0x01
-        }
-        out.appendLine()
-        out.appendLine("Descritor MIDI Streaming HEADER: ${if (hasMidiHeader) "possível ocorrência encontrada — verificar contexto" else "não localizado neste buffer bruto"}")
-        out.appendLine("Nota: ausência no buffer não prova ausência no dispositivo; o Android pode expor apenas parte dos descritores.")
-        return out.toString()
-    }
-
-    private fun describeDevice(device: UsbDevice, heading: String): String {
-        val builder = StringBuilder()
-        builder.appendLine(heading)
-        builder.appendLine("Nome: ${device.deviceName}")
-        builder.appendLine("VID: 0x${device.vendorId.toString(16).uppercase().padStart(4, '0')}")
-        builder.appendLine("PID: 0x${device.productId.toString(16).uppercase().padStart(4, '0')}")
-        builder.appendLine("Fabricante: ${device.manufacturerName ?: "não informado"}")
-        builder.appendLine("Produto: ${device.productName ?: "não informado"}")
-        builder.appendLine("Interfaces: ${device.interfaceCount}")
-        builder.appendLine("Permissão: ${if (usbManager.hasPermission(device)) "concedida" else "não concedida"}")
-
-        var possibleMidi = false
-        for (i in 0 until device.interfaceCount) {
-            val intf = device.getInterface(i)
-            builder.appendLine("\nInterface $i:")
-            builder.appendLine("  Classe: ${intf.interfaceClass}")
-            builder.appendLine("  Subclasse: ${intf.interfaceSubclass}")
-            builder.appendLine("  Protocolo: ${intf.interfaceProtocol}")
-            if (intf.interfaceClass == 1 && intf.interfaceSubclass == 3) {
-                possibleMidi = true
-                builder.appendLine("  Indício: interface USB Audio/MIDI (confirmar endpoints e protocolo)")
-            }
-            for (e in 0 until intf.endpointCount) {
-                val endpoint = intf.getEndpoint(e)
-                val direction = if (endpoint.direction == UsbConstants.USB_DIR_IN) "IN" else "OUT"
-                val type = when (endpoint.type) {
-                    UsbConstants.USB_ENDPOINT_XFER_BULK -> "BULK"
-                    UsbConstants.USB_ENDPOINT_XFER_INT -> "INTERRUPT"
-                    UsbConstants.USB_ENDPOINT_XFER_ISOC -> "ISOCHRONOUS"
-                    UsbConstants.USB_ENDPOINT_XFER_CONTROL -> "CONTROL"
-                    else -> "UNKNOWN"
-                }
-                builder.appendLine("  Endpoint $e: $direction / $type / endereço 0x${endpoint.address.toString(16)}")
-            }
-        }
-
-        builder.appendLine("\nClassificação: ${if (possibleMidi) "possível interface MIDI — ainda não testada" else "MIDI não identificado pela classe/subclasse"}")
-        if (!usbManager.hasPermission(device)) {
-            builder.appendLine("\nSolicitando permissão Android para inspecionar o dispositivo…")
-            requestUsbPermission(device)
-        }
-        return builder.toString()
-    }
-
-    private fun requestUsbPermission(device: UsbDevice) {
-        val intent = Intent(permissionAction).setPackage(packageName)
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
-            (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-        val permissionIntent = PendingIntent.getBroadcast(this, 0, intent, flags)
-        usbManager.requestPermission(device, permissionIntent)
     }
 }
