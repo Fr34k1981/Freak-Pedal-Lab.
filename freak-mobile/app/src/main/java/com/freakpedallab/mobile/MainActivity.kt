@@ -1,6 +1,7 @@
 package com.freakpedallab.mobile
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.PendingIntent
 import android.content.*
 import android.graphics.Color
@@ -76,16 +77,26 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(8), 0, dp(5))
         }
-        header.addView(label("◈", 38f, purple, true))
+        header.addView(label("✦", 34f, cyan, true))
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        brand.addView(label("FREAK", 27f, Color.WHITE, true))
-        brand.addView(label("PEDAL LAB", 17f, purple, true))
+        brand.addView(label("FREAK", 29f, Color.WHITE, true))
+        brand.addView(label("PEDAL LAB", 19f, purple, true))
+        brand.addView(label("ROCK • CREATE • PLAY", 9f, muted, true))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(label("MOBILE 0.4.1", 12f, purple, true))
+        val unicornBadge = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+            background = rounded(Color.rgb(39, 25, 57), purple, 14)
+        }
+        unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
+        unicornBadge.addView(label("MAGIC", 8f, cyan, true))
+        header.addView(unicornBadge)
+        header.addView(label("MOBILE 0.5.1", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("PEDAL", "PRESETS", "TONE AI", "USB", "AJUSTES").forEach { item ->
-            val b = Button(this).apply { text = item; textSize = 8f; setTextColor(Color.WHITE);
+            val b = Button(this).apply { text = item; textSize = 8f; setTextColor(Color.WHITE); typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC);
                 background = rounded(Color.rgb(35,25,53), purple, 8)
                 setOnClickListener { when (item) {
                     "TONE AI" -> showToneAiDialog()
@@ -97,7 +108,7 @@ class MainActivity : Activity() {
             quickMenu.addView(b, LinearLayout.LayoutParams(0, dp(42), 1f).apply { setMargins(dp(2), 0, dp(2), dp(8)) })
         }
         page.addView(quickMenu)
-        page.addView(label("SEU SOM. SEU CONTROLE.", 11f, muted, true).apply {
+        page.addView(label("🦄  SEU SOM. SUA MAGIA. SEU CONTROLE.  ✨", 11f, muted, true).apply {
             gravity = Gravity.END
             setPadding(0, 0, dp(3), dp(14))
         })
@@ -166,6 +177,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Ajustes de " + selectedPreset + " salvos neste celular", Toast.LENGTH_SHORT).show()
         }, LinearLayout.LayoutParams(-1, dp(44)).apply { bottomMargin = dp(14) })
 
+        page.addView(label("🦄  KEEP ROCKING  ✦  STAY MAGICAL  🦄", 12f, purple, true).apply { setPadding(0, dp(14), 0, dp(8)) })
         page.addView(section("CONEXÃO E INVESTIGAÇÃO"))
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(action("EXAMINAR USB") { scanDevices() }, LinearLayout.LayoutParams(0, dp(46), 1f))
@@ -422,10 +434,11 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             textAlignment = TextView.TEXT_ALIGNMENT_CENTER
             setLineSpacing(dp(2).toFloat(), 1.0f)
-            if (bold) typeface = Typeface.DEFAULT_BOLD
+            if (bold) typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC)
         }
     private fun action(name: String, callback: () -> Unit) = Button(this).apply {
         text = name; textSize = 10f; setTextColor(Color.WHITE)
+        typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC)
         background = rounded(Color.rgb(35,25,53), purple, 10)
         setOnClickListener { callback() }
     }
