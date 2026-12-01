@@ -29,3 +29,15 @@ Abra a pasta `freak-mobile` no Android Studio e aguarde a sincronização do Gra
 ## Próximo teste físico
 
 Conectar a Cube Baby por USB-OTG, conceder a permissão solicitada e comparar VID/PID, interfaces e endpoints com a documentação e capturas do projeto. Não interpretar uma interface detectada como confirmação de que comandos MIDI funcionam.
+
+## APK automático pelo GitHub Actions
+
+O repositório contém um workflow em `.github/workflows/android-build.yml`. Ele tenta compilar um APK de depuração quando há alterações em `freak-mobile/` ou quando o workflow é iniciado manualmente.
+
+Para consultar o resultado pelo celular:
+1. Abra a aba **Actions** do repositório.
+2. Entre em **Build Freak Mobile**.
+3. Abra a execução mais recente.
+4. Se o build terminar com sucesso, baixe o artefato **freak-mobile-debug**.
+
+O APK ainda não foi compilado nem testado neste marco. A automação foi adicionada, mas só poderemos confirmar a compilação depois que o GitHub executar o workflow. APK de depuração não é versão final de distribuição.
