@@ -25,6 +25,7 @@ class MainActivity : Activity() {
     private val cyan = Color.rgb(40, 205, 255)
     private val panel = Color.rgb(22, 24, 39)
     private val muted = Color.rgb(160, 168, 190)
+    private val prefs by lazy { getSharedPreferences("freak_mobile_presets", MODE_PRIVATE) }
 
     private val permissionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -51,6 +52,8 @@ class MainActivity : Activity() {
         usbManager = getSystemService(Context.USB_SERVICE) as UsbManager
         window.statusBarColor = Color.rgb(7, 8, 17)
         window.navigationBarColor = Color.rgb(7, 8, 17)
+        selectedEffect = prefs.getString("selected_effect", "DRIVE") ?: "DRIVE"
+        selectedPreset = prefs.getString("selected_preset", "Clean Glass") ?: "Clean Glass"
         buildInterface()
         refreshUsbStatus()
     }
@@ -78,7 +81,7 @@ class MainActivity : Activity() {
         brand.addView(label("FREAK", 27f, Color.WHITE, true))
         brand.addView(label("PEDAL LAB", 17f, purple, true))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(label("MOBILE 0.3.0", 12f, purple, true))
+        header.addView(label("MOBILE 0.4.0", 12f, purple, true))
         page.addView(header)
         page.addView(label("SEU SOM. SEU CONTROLE.", 11f, muted, true).apply {
             gravity = Gravity.END
@@ -105,7 +108,11 @@ class MainActivity : Activity() {
                 setPadding(dp(2), dp(9), dp(2), dp(9))
                 background = rounded(if (selectedEffect == name) Color.rgb(65,30,88) else panel,
                     if (selectedEffect == name) purple else Color.rgb(55,60,82), 11)
-                setOnClickListener { selectedEffect = name; showEffectPanel() }
+                setOnClickListener {
+                    selectedEffect = name
+                    prefs.edit().putString("selected_effect", name).apply()
+                    showEffectPanel()
+                }
             }
             tile.addView(label(glyphs[index], 25f, colors[index], true))
             tile.addView(label(name, 9f, Color.WHITE, true))
@@ -128,8 +135,7 @@ class MainActivity : Activity() {
                 setPadding(dp(8), dp(10), dp(5), dp(9))
                 background = rounded(if (selectedPreset == name) Color.rgb(54,37,28) else panel, tint, 10)
                 setOnClickListener {
-                    selectedPreset = name
-                    Toast.makeText(this@MainActivity, "Preset visual: " + name, Toast.LENGTH_SHORT).show()
+                    applyPreset(name)
                     buildInterface()
                 }
             }
@@ -141,6 +147,10 @@ class MainActivity : Activity() {
             })
         }
         page.addView(presets)
+        page.addView(action("SALVAR AJUSTES DESTE PRESET") {
+            prefs.edit().putString("selected_preset", selectedPreset).apply()
+            Toast.makeText(this, "Ajustes de " + selectedPreset + " salvos neste celular", Toast.LENGTH_SHORT).show()
+        }, LinearLayout.LayoutParams(-1, dp(44)).apply { bottomMargin = dp(14) })
 
         page.addView(section("CONEXÃO E INVESTIGAÇÃO"))
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -176,29 +186,45 @@ class MainActivity : Activity() {
         effectPanel.removeAllViews()
         val tint = if (selectedEffect == "DRIVE") Color.rgb(255,155,45) else purple
         effectPanel.addView(label("▣   " + selectedEffect, 20f, tint, true))
-        effectPanel.addView(label("CONTROLES VISUAIS • MODO DEMONSTRAÇÃO", 10f, muted, true))
+        effectPanel.addView(label("AJUSTES LOCAIS • AINDA NÃO ENVIADOS À PEDALEIRA", 10f, muted, true))
         addControl("GAIN", 65, tint)
         addControl("TONE", 50, tint)
         addControl("LEVEL", 75, tint)
     }
 
     private fun addControl(name: String, initial: Int, tint: Int) {
-        val value = label(name + "   " + initial + "%", 13f, Color.WHITE, true)
+        val stored = prefs.getInt("$selectedEffect.$name", initial)
+        val value = label(name + "   " + stored + "%", 13f, Color.WHITE, true)
         effectPanel.addView(value)
         val seek = SeekBar(this).apply {
             max = 100
-            progress = initial
+            progress = stored
             progressTintList = android.content.res.ColorStateList.valueOf(tint)
             thumbTintList = android.content.res.ColorStateList.valueOf(tint)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
                     value.text = name + "   " + progress + "%"
+                    if (fromUser) prefs.edit().putInt("$selectedEffect.$name", progress).apply()
                 }
                 override fun onStartTrackingTouch(bar: SeekBar?) {}
                 override fun onStopTrackingTouch(bar: SeekBar?) {}
             })
         }
         effectPanel.addView(seek)
+    }
+
+    private fun applyPreset(name: String) {
+        selectedPreset = name
+        val values = when (name) {
+            "Clean Glass" -> mapOf("GAIN" to 28, "TONE" to 72, "LEVEL" to 78)
+            "Blues Drive" -> mapOf("GAIN" to 54, "TONE" to 58, "LEVEL" to 74)
+            "Classic Rock" -> mapOf("GAIN" to 82, "TONE" to 46, "LEVEL" to 80)
+            else -> mapOf("GAIN" to 50, "TONE" to 50, "LEVEL" to 70)
+        }
+        val edit = prefs.edit().putString("selected_preset", name)
+        for ((key, value) in values) edit.putInt("$selectedEffect.$key", value)
+        edit.apply()
+        Toast.makeText(this, "$name carregado como ajuste local", Toast.LENGTH_SHORT).show()
     }
 
     private fun scanDevices() {
