@@ -43,10 +43,14 @@ jobs:
       - name: Build debug APK
         run: gradle -p freak-mobile assembleDebug
 
+      - name: Rename APK with project and version
+        run: |
+          mkdir -p dist
+          cp freak-mobile/app/build/outputs/apk/debug/app-debug.apk dist/Freak-Pedal-Lab-Mobile-v0.2.0.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Freak-Pedal-Lab-Mobile-v0.2.0
-          path: freak-mobile/app/build/outputs/apk/debug/app-debug.apk
-          name: Freak-Pedal-Lab-Mobile-v0.2.0.apk
+          path: dist/Freak-Pedal-Lab-Mobile-v0.2.0.apk
           if-no-files-found: error
