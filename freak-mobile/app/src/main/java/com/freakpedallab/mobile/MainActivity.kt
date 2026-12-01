@@ -227,7 +227,23 @@ class MainActivity : Activity() {
             .setItems(names.toTypedArray()) { _, which ->
                 val name = names[which]
                 if (which < 3) applyPreset(name)
-                else Toast.makeText(this, "Preset salvo: " + name + ". Edição completa chega na próxima atualização.", Toast.LENGTH_SHORT).show()
+                else {
+                    val saved = prefs.getString("custom." + name, null)
+                    if (saved == null) Toast.makeText(this, "Preset sem dados salvos.", Toast.LENGTH_SHORT).show()
+                    else {
+                        val pair = saved.split(":")
+                        val values = if (pair.size == 2) pair[1].split(",") else emptyList()
+                        if (pair.size == 2 && pair[0] == selectedEffect && values.size == 3) {
+                            prefs.edit().putInt(selectedEffect + ".GAIN", values[0].toIntOrNull() ?: 50)
+                                .putInt(selectedEffect + ".TONE", values[1].toIntOrNull() ?: 50)
+                                .putInt(selectedEffect + ".LEVEL", values[2].toIntOrNull() ?: 70)
+                                .putString("selected_preset", name).apply()
+                            selectedPreset = name
+                            Toast.makeText(this, "Preset carregado no editor local.", Toast.LENGTH_SHORT).show()
+                            buildInterface()
+                        } else Toast.makeText(this, "Este preset foi salvo para " + pair[0] + ". Selecione esse efeito para carregá-lo.", Toast.LENGTH_LONG).show()
+                    }
+                }
             }.setPositiveButton("Criar preset") { _, _ ->
                 val input = EditText(this).apply { hint = "Nome do preset" }
                 AlertDialog.Builder(this).setTitle("Salvar configuração atual").setView(input)
