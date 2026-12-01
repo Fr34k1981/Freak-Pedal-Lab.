@@ -83,6 +83,20 @@ class MainActivity : Activity() {
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(label("MOBILE 0.4.1", 12f, purple, true))
         page.addView(header)
+        val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("PEDAL", "PRESETS", "TONE AI", "USB", "AJUSTES").forEach { item ->
+            val b = Button(this).apply { text = item; textSize = 8f; setTextColor(Color.WHITE);
+                background = rounded(Color.rgb(35,25,53), purple, 8)
+                setOnClickListener { when (item) {
+                    "TONE AI" -> showToneAiDialog()
+                    "PRESETS" -> showPresetLibraryDialog()
+                    "USB" -> { scanDevices(); Toast.makeText(this@MainActivity, "Consulte o relatório USB abaixo.", Toast.LENGTH_SHORT).show() }
+                    "AJUSTES" -> showAboutDialog()
+                } }
+            }
+            quickMenu.addView(b, LinearLayout.LayoutParams(0, dp(42), 1f).apply { setMargins(dp(2), 0, dp(2), dp(8)) })
+        }
+        page.addView(quickMenu)
         page.addView(label("SEU SOM. SEU CONTROLE.", 11f, muted, true).apply {
             gravity = Gravity.END
             setPadding(0, 0, dp(3), dp(14))
@@ -184,6 +198,55 @@ class MainActivity : Activity() {
         }
         root.addView(nav)
         setContentView(root)
+    }
+
+    private fun showToneAiDialog() {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
+        fun field(hintText: String): EditText = EditText(this).apply { hint = hintText; setSingleLine(true) }
+        val artist = field("Artista ou banda — ex.: Pink Floyd")
+        val song = field("Música — ex.: Comfortably Numb")
+        val target = field("Timbre desejado — ex.: solo próximo ao original")
+        box.addView(artist); box.addView(song); box.addView(target)
+        AlertDialog.Builder(this).setTitle("FREAK TONE AI • Pesquisa de timbre").setView(box)
+            .setNegativeButton("Fechar", null)
+            .setPositiveButton("Pesquisar referências") { _, _ ->
+                val a = artist.text.toString().trim(); val s = song.text.toString().trim(); val t = target.text.toString().trim()
+                if (a.isBlank() || s.isBlank()) Toast.makeText(this, "Informe artista e música.", Toast.LENGTH_SHORT).show()
+                else {
+                    val query = java.net.URLEncoder.encode(a + " " + s + " guitar tone settings effects amp " + t, "UTF-8")
+                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=" + query)))
+                }
+            }.show()
+        Toast.makeText(this, "Nesta versão, a pesquisa abre referências online; a análise por IA será integrada na próxima etapa.", Toast.LENGTH_LONG).show()
+    }
+
+    private fun showPresetLibraryDialog() {
+        val custom = prefs.getStringSet("custom_presets", emptySet())?.toList()?.sorted() ?: emptyList()
+        val names = listOf("Clean Glass", "Blues Drive", "Classic Rock") + custom
+        AlertDialog.Builder(this).setTitle("Biblioteca de presets")
+            .setItems(names.toTypedArray()) { _, which ->
+                val name = names[which]
+                if (which < 3) applyPreset(name)
+                else Toast.makeText(this, "Preset salvo: " + name + ". Edição completa chega na próxima atualização.", Toast.LENGTH_SHORT).show()
+            }.setPositiveButton("Criar preset") { _, _ ->
+                val input = EditText(this).apply { hint = "Nome do preset" }
+                AlertDialog.Builder(this).setTitle("Salvar configuração atual").setView(input)
+                    .setNegativeButton("Cancelar", null).setPositiveButton("Salvar") { _, _ ->
+                        val name = input.text.toString().trim()
+                        if (name.isNotBlank()) {
+                            val set = prefs.getStringSet("custom_presets", emptySet())?.toMutableSet() ?: mutableSetOf()
+                            set.add(name); prefs.edit().putStringSet("custom_presets", set)
+                                .putString("custom.$name", selectedEffect + ":" + prefs.getInt(selectedEffect + ".GAIN", 50) + "," + prefs.getInt(selectedEffect + ".TONE", 50) + "," + prefs.getInt(selectedEffect + ".LEVEL", 70)).apply()
+                            Toast.makeText(this, "Preset salvo neste celular.", Toast.LENGTH_SHORT).show()
+                        }
+                    }.show()
+            }.setNegativeButton("Fechar", null).show()
+    }
+
+    private fun showAboutDialog() {
+        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.5.0")
+            .setMessage("Editor local, presets demonstrativos e pesquisa assistida de referências.\n\nA pesquisa online ainda não é uma IA que analisa e converte timbres automaticamente. MIDI/SysEx e gravação na pedaleira continuam desativados até validação técnica.")
+            .setPositiveButton("Entendi", null).show()
     }
 
     private fun showEffectPanel() {
