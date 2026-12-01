@@ -56,7 +56,7 @@ class MainActivity : Activity() {
             setPadding(20, 24, 20, 8)
         }
         val subtitle = TextView(this).apply {
-            text = "Diagnóstico USB passivo — versão 0.1.0"
+            text = "Diagnóstico USB passivo — versão 0.2.0"
             textSize = 14f
             setPadding(20, 0, 20, 16)
         }
