@@ -164,7 +164,7 @@ class MainActivity : Activity() {
     private fun requestUsbPermission(device: UsbDevice) {
         val intent = Intent(permissionAction).setPackage(packageName)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
-            if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+            (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
         val permissionIntent = PendingIntent.getBroadcast(this, 0, intent, flags)
         usbManager.requestPermission(device, permissionIntent)
     }
