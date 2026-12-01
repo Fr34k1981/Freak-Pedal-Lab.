@@ -81,7 +81,7 @@ class MainActivity : Activity() {
         brand.addView(label("FREAK", 27f, Color.WHITE, true))
         brand.addView(label("PEDAL LAB", 17f, purple, true))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(label("MOBILE 0.4.0", 12f, purple, true))
+        header.addView(label("MOBILE 0.4.1", 12f, purple, true))
         page.addView(header)
         page.addView(label("SEU SOM. SEU CONTROLE.", 11f, muted, true).apply {
             gravity = Gravity.END
@@ -162,7 +162,11 @@ class MainActivity : Activity() {
         })
         output = label("Relatório USB aparecerá aqui quando você examinar o dispositivo.", 12f, muted)
         output.setTextIsSelectable(true)
-        output.setPadding(dp(10), dp(10), dp(10), dp(10))
+        output.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        output.textAlignment = TextView.TEXT_ALIGNMENT_VIEW_START
+        output.justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
+        output.setLineSpacing(dp(3).toFloat(), 1.0f)
+        output.setPadding(dp(12), dp(12), dp(12), dp(12))
         output.background = rounded(Color.rgb(13,15,26), Color.rgb(48,53,73), 10)
         page.addView(output)
 
@@ -323,16 +327,22 @@ class MainActivity : Activity() {
 
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
         setPadding(dp(14), dp(14), dp(14), dp(14))
         background = rounded(panel, Color.rgb(70,68,105), 16)
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(15) }
     }
     private fun section(value: String) = label(value, 13f, muted, true).apply {
-        setPadding(dp(3), dp(5), 0, dp(9))
+        gravity = Gravity.CENTER
+        textAlignment = TextView.TEXT_ALIGNMENT_CENTER
+        setPadding(dp(3), dp(5), dp(3), dp(9))
     }
     private fun label(value: String, size: Float, color: Int, bold: Boolean = false) =
         TextView(this).apply {
             text = value; textSize = size; setTextColor(color)
+            gravity = Gravity.CENTER
+            textAlignment = TextView.TEXT_ALIGNMENT_CENTER
+            setLineSpacing(dp(2).toFloat(), 1.0f)
             if (bold) typeface = Typeface.DEFAULT_BOLD
         }
     private fun action(name: String, callback: () -> Unit) = Button(this).apply {
