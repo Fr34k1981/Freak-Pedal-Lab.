@@ -99,7 +99,7 @@ class MainActivity : Activity() {
         unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
         unicornBadge.addView(label("MAGIC", 8f, cyan, true))
         header.addView(unicornBadge)
-        header.addView(label("MOBILE 0.21.0", 10f, purple, true))
+        header.addView(label("MOBILE 0.22.0", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("PEDAL", "AMPLIFICADORES", "EFEITOS", "IR CAB", "PRESETS").forEach { item ->
@@ -331,7 +331,7 @@ class MainActivity : Activity() {
                 page.addView(label("O áudio entra pela USB, passa pela cadeia virtual selecionada no DSP nativo e retorna à saída USB. Não usa microfone nem alto-falante internos como fallback. Looper e afinador ainda ficam em bypass; latência e estabilidade precisam de teste físico.", 10f, Color.rgb(255,190,55)))
                 scanDevices()
             }
-            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.21.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
+            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.22.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
         }
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.rgb(12, 13, 25)) }
         listOf("PEDAL", "AMP", "EFEITOS", "CATÁLOGO", "IR CAB", "PRESETS").forEach { raw ->
@@ -651,7 +651,7 @@ class MainActivity : Activity() {
     }
 
     private fun showAboutDialog() {
-        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.21.0")
+        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.22.0")
             .setMessage("Editor local, presets demonstrativos e pesquisa assistida de referências.\n\nA pesquisa online ainda não é uma IA que analisa e converte timbres automaticamente. MIDI/SysEx e gravação na pedaleira continuam desativados até validação técnica.")
             .setPositiveButton("Entendi", null).show()
     }
