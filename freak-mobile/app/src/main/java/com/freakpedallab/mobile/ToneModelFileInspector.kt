@@ -36,11 +36,11 @@ internal object ToneModelFileInspector {
         if (!text.startsWith("{") || !text.endsWith("}")) {
             return Report(false, "NAM", "O arquivo não parece conter um documento JSON NAM.")
         }
-        fun hasKey(key: String) = Regex("\\\"$key\\\"\\s*:").containsMatchIn(text)
+        fun hasKey(key: String) = Regex("\"$key\"\\s*:").containsMatchIn(text)
         if (!hasKey("architecture") || !hasKey("weights") || !hasKey("config")) {
             return Report(false, "NAM", "JSON incompleto: cabeçalho, arquitetura, configuração ou pesos não identificados.")
         }
-        val architecture = Regex("\\\"architecture\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"")
+        val architecture = Regex("\"architecture\"\\s*:\\s*\"([^\"]+)\"")
             .find(text)?.groupValues?.getOrNull(1)
         return Report(true, "NAM", "Estrutura NAM reconhecida. Modelo inspecionado, mas ainda não carregado nem executado no DSP.", architecture = architecture)
     }
