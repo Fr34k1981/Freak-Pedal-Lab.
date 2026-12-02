@@ -33,7 +33,7 @@ jobs:
             SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
           fi
           yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -49,11 +49,11 @@ jobs:
       - name: Rename APK with project and version
         run: |
           mkdir -p dist
-          cp freak-mobile/app/build/outputs/apk/debug/app-debug.apk dist/Freak-Pedal-Lab-Mobile-v0.19.0.apk
+          cp freak-mobile/app/build/outputs/apk/debug/app-debug.apk dist/Freak-Pedal-Lab-Mobile-v0.20.0.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Freak-Pedal-Lab-Mobile-v0.19.0
-          path: dist/Freak-Pedal-Lab-Mobile-v0.19.0.apk
+          name: Freak-Pedal-Lab-Mobile-v0.20.0
+          path: dist/Freak-Pedal-Lab-Mobile-v0.20.0.apk
           if-no-files-found: error
