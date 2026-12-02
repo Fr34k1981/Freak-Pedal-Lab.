@@ -94,7 +94,7 @@ class MainActivity : Activity() {
         unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
         unicornBadge.addView(label("MAGIC", 8f, cyan, true))
         header.addView(unicornBadge)
-        header.addView(label("MOBILE 0.13.0", 10f, purple, true))
+        header.addView(label("MOBILE 0.15.0", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("PEDAL", "AMPLIFICADORES", "EFEITOS", "IR CAB", "PRESETS").forEach { item ->
@@ -123,7 +123,7 @@ class MainActivity : Activity() {
                         "EDITOR DE PEDAL" -> openSection("PEDAL")
                         "CATÁLOGO DE PEDAIS" -> openSection("CATÁLOGO")
                         "FREAK IA" -> openSection("FREAK IA")
-                        "BIBLIOTECA DE TIMBRES" -> openSection("PRESETS")
+                        "BIBLIOTECA DE TIMBRES" -> openSection("BIBLIOTECA DE TIMBRES")
                         "MÚSICAS" -> showModuleDialog("MÚSICAS", "Organize músicas e associe a elas os timbres criados. O cadastro será ampliado nas próximas etapas.")
                         "REPERTÓRIOS" -> showModuleDialog("REPERTÓRIOS", "Monte listas de músicas para ensaios e apresentações. A troca automática de timbres ainda não está conectada.")
                         "FERRAMENTAS MUSICAIS" -> showToolsDialog()
@@ -267,7 +267,12 @@ class MainActivity : Activity() {
             "SIMULADOR VISUAL" -> showVisualSimulatorPage(page)
             "IR CAB" -> showIrPage(page)
             "PRESETS", "TIMBRES" -> showPresetsPage(page)
-            "FREAK IA" -> page.addView(action("ABRIR CONSTRUTOR DE TIMBRES") { showToneAiDialog() }, LinearLayout.LayoutParams(-1, dp(48)))
+            "BIBLIOTECA DE TIMBRES" -> showToneLibraryPage(page)
+            "FREAK IA" -> {
+                page.addView(label("INTELIGÊNCIA DE TIMBRES", 16f, cyan, true))
+                page.addView(label("Encontre modelos e referências por tipo de pedal. Nesta etapa, a IA organiza fontes e compatibilidades; a análise automática de áudio e a execução de modelos ainda serão integradas.", 11f, muted))
+                page.addView(action("ABRIR BIBLIOTECA DE MODELOS") { openSection("BIBLIOTECA DE TIMBRES") }, LinearLayout.LayoutParams(-1, dp(48)))
+            }
             "USB" -> { usbStatus = label("USB", 16f, Color.YELLOW, true); page.addView(usbStatus); output = label("Relatório USB", 12f, muted); output.setTextIsSelectable(true); page.addView(output); page.addView(action("EXAMINAR DISPOSITIVO") { scanDevices() }, LinearLayout.LayoutParams(-1, dp(48))); page.addView(action("LER DESCRITORES • SOMENTE LEITURA") { inspectDescriptors() }, LinearLayout.LayoutParams(-1, dp(48)))
                 page.addView(action("DIAGNÓSTICO DE ÁUDIO ANDROID") {
                     output.text = AndroidAudioRouteInspector.describe(this)
@@ -421,6 +426,93 @@ class MainActivity : Activity() {
             .setItems(options) { _, which -> showModuleDialog(options[which].uppercase(), details[which]) }
             .setNegativeButton("FECHAR", null).show()
     }
+
+    private fun showToneLibraryPage(page: LinearLayout) {
+        page.addView(label("FREAK TONE INTELLIGENCE", 18f, cyan, true))
+        page.addView(label("BUSCA DE MODELOS E REFERÊNCIAS", 12f, Color.WHITE, true).apply { setPadding(0, dp(5), 0, dp(5)) })
+        page.addView(label("Pesquise por pedal, tecnologia ou nome de projeto. Os resultados abaixo são fontes reais catalogadas para investigação; o aplicativo ainda não baixa nem executa arquivos de modelo.", 10f, muted))
+
+        val search = EditText(this).apply {
+            hint = "Ex.: fuzz, overdrive, NAM, amplificador..."
+            setSingleLine(true)
+            setTextColor(Color.WHITE)
+            setHintTextColor(muted)
+            background = rounded(Color.rgb(22,24,39), purple, 9)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        page.addView(search, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(12) })
+
+        val filter = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, ToneModelLibrary.effectFilters)
+            background = rounded(Color.rgb(22,24,39), cyan, 8)
+        }
+        page.addView(filter, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(7) })
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(results)
+
+        fun render() {
+            results.removeAllViews()
+            val query = search.text.toString().trim()
+            val selected = filter.selectedItem?.toString() ?: "Todos"
+            val matches = ToneModelLibrary.sources.filter { source ->
+                val textMatch = query.isBlank() ||
+                    source.name.contains(query, true) ||
+                    source.kind.contains(query, true) ||
+                    source.description.contains(query, true) ||
+                    source.format.contains(query, true) ||
+                    source.compatibleEffects.any { it.contains(query, true) }
+                val effectMatch = selected == "Todos" ||
+                    source.compatibleEffects.any { it.contains(selected, true) } ||
+                    (selected == "Distorção" && source.compatibleEffects.any { it.contains("Overdrive", true) })
+                textMatch && effectMatch
+            }
+            results.addView(label(matches.size.toString() + " FONTE(S) ENCONTRADA(S)", 12f, cyan, true).apply {
+                setPadding(0, dp(13), 0, dp(7))
+            })
+            if (matches.isEmpty()) {
+                results.addView(label("Nenhuma fonte catalogada para esse filtro. Tente outro termo ou abra o catálogo comunitário.", 11f, muted))
+            }
+            matches.forEach { source ->
+                val box = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(12), dp(11), dp(12), dp(11))
+                    background = rounded(Color.rgb(18,21,36), purple, 11)
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) }
+                }
+                box.addView(label(source.name, 14f, Color.WHITE, true))
+                box.addView(label(source.kind.uppercase(), 9f, cyan, true).apply { setPadding(0, dp(3), 0, dp(5)) })
+                box.addView(label(source.description, 10f, muted))
+                box.addView(label("FORMATOS: " + source.format, 10f, Color.WHITE, true).apply { setPadding(0, dp(7), 0, dp(2)) })
+                box.addView(label("APLICAÇÕES: " + source.compatibleEffects.joinToString(" • "), 10f, muted))
+                box.addView(label("STATUS: " + source.status, 9f, Color.rgb(255,190,55), true).apply { setPadding(0, dp(6), 0, dp(4)) })
+                box.addView(action("ABRIR FONTE OFICIAL") {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(source.url)))
+                    } catch (_: Exception) {
+                        Toast.makeText(this@MainActivity, "Não foi possível abrir o navegador.", Toast.LENGTH_SHORT).show()
+                    }
+                }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(5) })
+                results.addView(box)
+            }
+        }
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { render() }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        filter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) { render() }
+        }
+        page.addView(action("ABRIR CATÁLOGO TONE3000") {
+            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.tone3000.com/")))
+        }, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(5) })
+        page.addView(label("IMPORTANTE: encontrar um modelo não significa que ele já possa ser carregado. O próximo trabalho técnico é implementar o importador, validar formatos/licenças e integrar um runtime compatível ao Android sem comprometer a latência.", 10f, Color.rgb(255,190,55)).apply {
+            setPadding(0, dp(12), 0, dp(8))
+        })
+        render()
+    }
+
     private fun showToneAiDialog() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
         fun field(hintText: String): EditText = EditText(this).apply { hint = hintText; setSingleLine(true) }
