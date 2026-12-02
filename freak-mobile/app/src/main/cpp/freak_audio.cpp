@@ -414,6 +414,19 @@ public:
             stopLocked();
             return "ERRO: Oboe não confirmou a rota USB de saída solicitada.";
         }
+        if (inputStream_->getSampleRate() != outputStream_->getSampleRate()) {
+            const int inputRate = inputStream_->getSampleRate();
+            const int outputRate = outputStream_->getSampleRate();
+            stopLocked();
+            return "ERRO: entrada e saída USB abriram em taxas diferentes (" +
+                std::to_string(inputRate) + " / " + std::to_string(outputRate) +
+                " Hz). Loopback interrompido para evitar alteração de afinação/tempo.";
+        }
+        if (inputStream_->getChannelCount() < 1 || inputStream_->getChannelCount() > 8 ||
+            outputStream_->getChannelCount() < 1 || outputStream_->getChannelCount() > 8) {
+            stopLocked();
+            return "ERRO: quantidade de canais USB não suportada (limite seguro: 1 a 8).";
+        }
         result = inputStream_->requestStart();
         if (result != oboe::Result::OK) {
             stopLocked();
@@ -427,8 +440,8 @@ public:
         active_.store(true, std::memory_order_release);
         char report[192];
         std::snprintf(report, sizeof(report),
-            "USB AUDIO ATIVO • IN %d • OUT %d • %d Hz • mono float • %s/%s • %d DSP",
-            inputId, outputId, sampleRate,
+            "USB AUDIO ATIVO • IN %d (%d ch) • OUT %d (%d ch) • %d Hz • mono DSP • %s/%s • %d DSP",
+            inputId, inputStream_->getChannelCount(), outputId, outputStream_->getChannelCount(), inputStream_->getSampleRate(),
             inputStream_->getSharingMode() == oboe::SharingMode::Exclusive ? "exclusive" : "shared",
             outputStream_->getSharingMode() == oboe::SharingMode::Exclusive ? "exclusive" : "shared",
             dsp_.count());
