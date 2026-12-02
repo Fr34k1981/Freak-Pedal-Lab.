@@ -485,15 +485,16 @@ class MainActivity : Activity() {
     private fun applyPreset(name: String) {
         selectedPreset = name
         val values = when (name) {
-            "Clean Glass" -> mapOf("GAIN" to 28, "TONE" to 72, "LEVEL" to 78)
-            "Blues Drive" -> mapOf("GAIN" to 54, "TONE" to 58, "LEVEL" to 74)
-            "Classic Rock" -> mapOf("GAIN" to 82, "TONE" to 46, "LEVEL" to 80)
-            else -> mapOf("GAIN" to 50, "TONE" to 50, "LEVEL" to 70)
+            "Clean Glass" -> mapOf("type" to 1, "gain" to 1, "tone" to 12, "reverb" to 5, "feedback" to 22, "volume" to 80, "time" to 14, "mix" to 16, "modulation" to 8, "cabinet" to 3)
+            "Blues Drive" -> mapOf("type" to 4, "gain" to 4, "tone" to 9, "reverb" to 5, "feedback" to 28, "volume" to 80, "time" to 16, "mix" to 18, "modulation" to 8, "cabinet" to 4)
+            "Classic Rock" -> mapOf("type" to 7, "gain" to 6, "tone" to 8, "reverb" to 4, "feedback" to 36, "volume" to 80, "time" to 15, "mix" to 24, "modulation" to 8, "cabinet" to 6)
+            else -> mapOf("type" to 3, "gain" to 3, "tone" to 8, "reverb" to 5, "feedback" to 35, "volume" to 80, "time" to 16, "mix" to 0, "modulation" to 8, "cabinet" to 1)
         }
         val edit = prefs.edit().putString("selected_preset", name)
-        for ((key, value) in values) edit.putInt("$selectedEffect.$key", value)
+        for ((key, value) in values) edit.putInt("live." + key, value)
+        edit.putBoolean("toneSection", true).putBoolean("delaySection", true).putBoolean("irSection", true)
         edit.apply()
-        Toast.makeText(this, "$name carregado como ajuste local", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "$name carregado como timbre local", Toast.LENGTH_SHORT).show()
     }
 
     private fun scanDevices() {
