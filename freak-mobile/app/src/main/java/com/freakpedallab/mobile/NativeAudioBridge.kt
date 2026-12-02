@@ -13,6 +13,7 @@ internal object NativeAudioBridge {
             false
         }
 
+    external fun configure(effectIds: IntArray, parameters: FloatArray, enabled: BooleanArray): String
     external fun start(inputDeviceId: Int, outputDeviceId: Int, sampleRate: Int): String
     external fun stop()
     external fun stats(): String
