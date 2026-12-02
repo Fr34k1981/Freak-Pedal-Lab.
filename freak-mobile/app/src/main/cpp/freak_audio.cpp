@@ -41,8 +41,8 @@ public:
     void pop(float* dst, int32_t count) {
         const auto w = write_.load(std::memory_order_acquire);
         for (int32_t i = 0; i < count; ++i) {
-            const auto index = static_cast<uint64_t>(readPosition_);
-            const auto available = w > index ? w - index : 0;
+            const auto index = static_cast<uint32_t>(readPosition_);
+            const uint32_t available = w - index;
             if (available < 2) {
                 dst[i] = 0.0f;
                 underruns_.fetch_add(1, std::memory_order_relaxed);
@@ -50,7 +50,7 @@ public:
             }
             const float fraction = static_cast<float>(readPosition_ - static_cast<double>(index));
             const float a = data_[index & kMask];
-            const float b = data_[(index + 1) & kMask];
+            const float b = data_[(index + 1u) & kMask];
             dst[i] = a + (b - a) * fraction;
 
             // Pequena correção adaptativa de clock entre os dois streams USB independentes.
@@ -58,16 +58,17 @@ public:
             const double error = static_cast<double>(available) - 256.0;
             const double step = 1.0 + std::clamp(error * 0.000001, -0.0005, 0.0005);
             readPosition_ += step;
+            if (readPosition_ >= 4294967296.0) readPosition_ -= 4294967296.0;
         }
-        read_.store(static_cast<uint64_t>(readPosition_), std::memory_order_release);
+        read_.store(static_cast<uint32_t>(readPosition_), std::memory_order_release);
     }
     uint64_t overruns() const { return overruns_.load(std::memory_order_relaxed); }
     uint64_t underruns() const { return underruns_.load(std::memory_order_relaxed); }
 private:
     float data_[kCapacity]{};
-    std::atomic<uint64_t> read_{0}, write_{0};
+    std::atomic<uint32_t> read_{0}, write_{0};
     double readPosition_ = 0.0; // somente a thread de saída acessa
-    std::atomic<uint64_t> overruns_{0}, underruns_{0};
+    std::atomic<uint32_t> overruns_{0}, underruns_{0};
 };
 
 struct NodeConfig {
