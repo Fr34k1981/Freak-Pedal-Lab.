@@ -50,3 +50,28 @@ Este projeto estuda referências públicas de código e documentação. Elas nã
 - https://github.com/wkonda/CubeSuite
 
 O Freak Pedal Lab é um projeto independente e não é afiliado à Cuvave ou à M-VAVE.
+
+## Referência externa: UltraRig (análise de compatibilidade)
+
+O UltraRig é um projeto de firmware alternativo e editor para Tank-G, Tank-B, Black Box e Tank Mini. **Não há compatibilidade declarada com a Cube Baby/SINCO-CubeBaby identificada neste projeto. Não instalar firmware UltraRig na Cube Baby.**
+
+Recursos estudados como referência de experiência de usuário:
+- Cadeia de efeitos reordenável e possibilidade de ramificações paralelas.
+- Cenas por preset, com estados diferentes para uso ao vivo.
+- Ações configuráveis dos footswitches (toque curto, duplo e longo).
+- Biblioteca/importação/exportação de presets e gerenciamento de IRs/capturas.
+- Indicadores de carga de processamento, estado da conexão e diagnóstico.
+- Editor móvel e editor desktop com conceitos de interface compartilhados.
+
+Limites de reutilização:
+- O código-fonte do UltraRig não está publicado no repositório indicado pela página; a licença divulgada é PolyForm Noncommercial 1.0.0. O Freak Pedal Lab não copia código, firmware, arquivos ou recursos proprietários do UltraRig.
+- Podemos estudar conceitos de interface e implementar soluções próprias, respeitando licenças e compatibilidade.
+- A cadeia reordenável e as cenas A/B/C adicionadas ao Freak Mobile nesta etapa são **configurações locais de interface**. Não alteram a cadeia DSP nem são enviadas à Cube Baby.
+- O UltraRig usa recursos específicos do hardware e firmware das pedaleiras suportadas; seus arquivos de firmware, parâmetros e procedimentos de instalação não são intercambiáveis com os da Cube Baby.
+
+Fontes consultadas:
+- https://ultrarig.app/pt/
+- https://github.com/manuaguirre9/ultrarig/releases/tag/alpha14
+- https://ultrarig.app/privacy
+
+Data da análise: 2026-12-01.
