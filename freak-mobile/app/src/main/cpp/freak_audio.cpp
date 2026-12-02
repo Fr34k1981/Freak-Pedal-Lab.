@@ -232,7 +232,7 @@ private:
             }
             case 13: { // Wah
                 const float cutoff = 350.0f + unit(p0) * 2200.0f;
-                const float alpha = std::clamp(2.0f * static_cast<float>(M_PI) * cutoff / sampleRate, 0.001f, 0.95f);
+                const float alpha = std::clamp(2.0f * 3.14159265f * cutoff / sampleRate, 0.001f, 0.95f);
                 s.low += alpha * (x - s.low);
                 const float resonance = 0.4f + unit(p1) * 1.4f;
                 return s.low + (x - s.low) * resonance;
