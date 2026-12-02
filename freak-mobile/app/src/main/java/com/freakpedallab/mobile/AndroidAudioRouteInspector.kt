@@ -16,7 +16,7 @@ internal object AndroidAudioRouteInspector {
         out.append("FREAK PEDAL LAB • DIAGNÓSTICO DE ÁUDIO\n")
         out.append("Leitura do Android AudioManager • sem transmissão de dados\n\n")
         out.append("Baixa latência declarada: ")
-            .append(manager.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_LOW_LATENCY) ?: "não informado")
+            .append(manager.getProperty("android.media.property.SUPPORT_AUDIO_LOW_LATENCY") ?: "não informado")
             .append("\n")
         out.append("Taxa de saída padrão: ")
             .append(manager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE) ?: "não informada")
