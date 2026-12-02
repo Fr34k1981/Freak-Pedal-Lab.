@@ -25,18 +25,27 @@ internal object ToneModelLibrary {
             "Pesquisa externa • importação ainda não integrada"
         ),
         Source(
+            "TONE3000 API • integração oficial",
+            "Catálogo e autenticação",
+            "Integração oficial com OAuth 2.0 + PKCE para descoberta e acesso a modelos NAM e IR. O aplicativo deve usar o fluxo Select/Load Tone ou API autorizada, respeitar atribuição, licença, limites e termos. Chaves secretas nunca podem ser embutidas no APK.",
+            listOf("Overdrive", "Distorção", "Fuzz", "Boost", "Amplificador", "IR / Cabinet"),
+            "NAM A1/A2, IR WAV e outros formatos listados pela API",
+            "https://www.tone3000.com/api",
+            "API documentada • integração pendente • credenciais seguras necessárias"
+        ),
+        Source(
             "Neural Amp Modeler (NAM)",
             "Modelagem neural",
-            "Formato de captura neural voltado principalmente a amplificadores, pré-amplificadores e equipamentos não lineares. O arquivo de modelo não é um preset comum de pedal.",
+            "Formato de captura neural voltado principalmente a amplificadores, pré-amplificadores e equipamentos não lineares. O arquivo de modelo não é um preset comum de pedal. O runtime precisa declarar suporte à arquitetura do arquivo: A1 ou A2.",
             listOf("Overdrive", "Distorção", "Fuzz", "Boost", "Amplificador"),
-            ".nam",
+            ".nam • A1/A2 conforme runtime",
             "https://github.com/sdatkinson/NeuralAmpModelerCore",
-            "Motor C++ identificado • integração Android/NDK pendente"
+            "Core C++ MIT identificado • integração Android/NDK pendente"
         ),
         Source(
             "GuitarML • PedalNetRT",
             "Modelagem neural de pedais",
-            "Projeto de referência para modelos neurais de efeitos de guitarra, especialmente circuitos de saturação. A compatibilidade depende do modelo treinado e do runtime.",
+            "Projeto de referência para modelos neurais de efeitos de guitarra, especialmente circuitos de saturação. A compatibilidade depende do modelo treinado e do runtime. Licença GPL-3.0: avaliar obrigações antes de incorporar código derivado.",
             listOf("Overdrive", "Distorção", "Fuzz"),
             "Modelos do ecossistema GuitarML",
             "https://github.com/GuitarML/PedalNetRT",
