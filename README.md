@@ -51,6 +51,15 @@ Este projeto estuda referências públicas de código e documentação. Elas nã
 
 O Freak Pedal Lab é um projeto independente e não é afiliado à Cuvave ou à M-VAVE.
 
+
+## Evolução do Freak Mobile 0.8.0
+
+A versão 0.8.0 organiza o perfil Cube Baby padrão em páginas conectadas: Pedal, Amplificadores, Efeitos, IR CAB e Presets. O catálogo local inclui os nove modelos de preamp e os oito gabinetes IR de fábrica, além dos parâmetros de Chorus/Phaser, Delay, Reverb e Volume.
+
+O catálogo e os limites dos controles estão documentados em [docs/product-architecture-v0.8.md](docs/product-architecture-v0.8.md).
+
+**Limite atual:** as páginas compartilham parâmetros locais no celular. A seleção de modelos e gabinetes ainda não grava na pedaleira. Importação WAV/IR, backup de setores e escrita USB-MIDI continuam bloqueados até a validação do protocolo no hardware deste projeto.
+
 ## Referência externa: UltraRig (análise de compatibilidade)
 
 O UltraRig é um projeto de firmware alternativo e editor para Tank-G, Tank-B, Black Box e Tank Mini. **Não há compatibilidade declarada com a Cube Baby/SINCO-CubeBaby identificada neste projeto. Não instalar firmware UltraRig na Cube Baby.**
