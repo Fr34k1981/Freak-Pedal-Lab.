@@ -658,7 +658,7 @@ class MainActivity : Activity() {
 
     private fun showAboutDialog() {
         AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.24.0")
-            .setMessage("Editor local, presets demonstrativos e pesquisa assistida de referências.\n\nA pesquisa online ainda não é uma IA que analisa e converte timbres automaticamente. MIDI/SysEx e gravação na pedaleira continuam desativados até validação técnica.")
+            .setMessage("Editor local e presets demonstrativos. A identificação MIDI CMD_INFO é somente leitura; controle de parâmetros e gravação na pedaleira permanecem bloqueados até validar o protocolo desta revisão.\n\nA pesquisa online ainda não é uma IA que analisa e converte timbres automaticamente.")
             .setPositiveButton("Entendi", null).show()
     }
 
