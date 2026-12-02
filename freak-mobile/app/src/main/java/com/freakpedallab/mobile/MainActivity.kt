@@ -92,15 +92,15 @@ class MainActivity : Activity() {
         unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
         unicornBadge.addView(label("MAGIC", 8f, cyan, true))
         header.addView(unicornBadge)
-        header.addView(label("MOBILE 0.5.1", 10f, purple, true))
+        header.addView(label("MOBILE 0.6.0", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("PEDAL", "PRESETS", "TONE AI", "USB", "AJUSTES").forEach { item ->
+        listOf("PEDAL", "TIMBRES", "FREAK IA", "USB", "AJUSTES").forEach { item ->
             val b = Button(this).apply { text = item; textSize = 8f; setTextColor(Color.WHITE); typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC);
                 background = rounded(Color.rgb(35,25,53), purple, 8)
                 setOnClickListener { when (item) {
-                    "TONE AI" -> showToneAiDialog()
-                    "PRESETS" -> showPresetLibraryDialog()
+                    "FREAK IA" -> showToneAiDialog()
+                    "TIMBRES" -> showPresetLibraryDialog()
                     "USB" -> { scanDevices(); Toast.makeText(this@MainActivity, "Consulte o relatório USB abaixo.", Toast.LENGTH_SHORT).show() }
                     "AJUSTES" -> showAboutDialog()
                 } }
@@ -108,6 +108,32 @@ class MainActivity : Activity() {
             quickMenu.addView(b, LinearLayout.LayoutParams(0, dp(42), 1f).apply { setMargins(dp(2), 0, dp(2), dp(8)) })
         }
         page.addView(quickMenu)
+
+        page.addView(section("ESTÚDIO • MÓDULOS"))
+        val moduleRows = listOf(
+            listOf("EDITOR DE PEDAL", "BIBLIOTECA DE TIMBRES"),
+            listOf("MÚSICAS", "REPERTÓRIOS"),
+            listOf("FERRAMENTAS MUSICAIS", "ESTÚDIO DE IR"),
+            listOf("CENTRAL DA PEDALEIRA", "AJUDA E GUIA")
+        )
+        moduleRows.forEach { row ->
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.forEach { module ->
+                line.addView(action(module) {
+                    when (module) {
+                        "EDITOR DE PEDAL" -> showModuleDialog("EDITOR DE PEDAL", "Ajuste os controles locais do efeito selecionado. Os valores ainda não são enviados à pedaleira.")
+                        "BIBLIOTECA DE TIMBRES" -> showPresetLibraryDialog()
+                        "MÚSICAS" -> showModuleDialog("MÚSICAS", "Organize músicas e associe a elas os timbres criados. O cadastro será ampliado nas próximas etapas.")
+                        "REPERTÓRIOS" -> showModuleDialog("REPERTÓRIOS", "Monte listas de músicas para ensaios e apresentações. A troca automática de timbres ainda não está conectada.")
+                        "FERRAMENTAS MUSICAIS" -> showToolsDialog()
+                        "ESTÚDIO DE IR" -> showModuleDialog("ESTÚDIO DE IR", "Área para importar, organizar e validar respostas de impulso. Importação ainda não implementada.")
+                        "CENTRAL DA PEDALEIRA" -> { scanDevices(); showModuleDialog("CENTRAL DA PEDALEIRA", "Diagnóstico USB em modo de leitura. MIDI/SysEx permanece em investigação.") }
+                        else -> showAboutDialog()
+                    }
+                }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(dp(3), dp(2), dp(3), dp(6)) })
+            }
+            page.addView(line)
+        }
         page.addView(label("🦄  SEU SOM. SUA MAGIA. SEU CONTROLE.  ✨", 11f, muted, true).apply {
             gravity = Gravity.END
             setPadding(0, 0, dp(3), dp(14))
@@ -151,7 +177,7 @@ class MainActivity : Activity() {
         page.addView(effectPanel)
         showEffectPanel()
 
-        page.addView(section("PRESETS"))
+        page.addView(section("TIMBRES"))
         val presets = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("Clean Glass", "Blues Drive", "Classic Rock").forEachIndexed { index, name ->
             val tint = listOf(Color.rgb(255,174,40), cyan, purple)[index]
@@ -212,6 +238,24 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    private fun showModuleDialog(title: String, message: String) {
+        AlertDialog.Builder(this).setTitle(title).setMessage(message)
+            .setPositiveButton("ENTENDI", null).show()
+    }
+
+    private fun showToolsDialog() {
+        val options = arrayOf("Afinador", "Metrônomo", "Tap Tempo", "Analisador de sinal")
+        AlertDialog.Builder(this).setTitle("FERRAMENTAS MUSICAIS")
+            .setItems(options) { _, which ->
+                val details = arrayOf(
+                    "O afinador será desenvolvido com acesso ao sinal de áudio da guitarra.",
+                    "O metrônomo será incorporado como ferramenta independente.",
+                    "O Tap Tempo calculará o andamento a partir das batidas.",
+                    "O analisador dependerá da captura e análise do sinal de áudio."
+                )
+                showModuleDialog(options[which].uppercase(), details[which])
+            }.setNegativeButton("FECHAR", null).show()
+    }
     private fun showToneAiDialog() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
         fun field(hintText: String): EditText = EditText(this).apply { hint = hintText; setSingleLine(true) }
@@ -219,9 +263,9 @@ class MainActivity : Activity() {
         val song = field("Música — ex.: Comfortably Numb")
         val target = field("Timbre desejado — ex.: solo próximo ao original")
         box.addView(artist); box.addView(song); box.addView(target)
-        AlertDialog.Builder(this).setTitle("FREAK TONE AI • Pesquisa de timbre").setView(box)
+        AlertDialog.Builder(this).setTitle("FREAK IA • CONSTRUTOR DE TIMBRES").setView(box)
             .setNegativeButton("Fechar", null)
-            .setPositiveButton("Pesquisar referências") { _, _ ->
+            .setPositiveButton("Consultar referências") { _, _ ->
                 val a = artist.text.toString().trim(); val s = song.text.toString().trim(); val t = target.text.toString().trim()
                 if (a.isBlank() || s.isBlank()) Toast.makeText(this, "Informe artista e música.", Toast.LENGTH_SHORT).show()
                 else {
@@ -235,7 +279,7 @@ class MainActivity : Activity() {
     private fun showPresetLibraryDialog() {
         val custom = prefs.getStringSet("custom_presets", emptySet())?.toList()?.sorted() ?: emptyList()
         val names = listOf("Clean Glass", "Blues Drive", "Classic Rock") + custom
-        AlertDialog.Builder(this).setTitle("Biblioteca de presets")
+        AlertDialog.Builder(this).setTitle("Biblioteca de timbres")
             .setItems(names.toTypedArray()) { _, which ->
                 val name = names[which]
                 if (which < 3) applyPreset(name)
@@ -251,13 +295,13 @@ class MainActivity : Activity() {
                                 .putInt(selectedEffect + ".LEVEL", values[2].toIntOrNull() ?: 70)
                                 .putString("selected_preset", name).apply()
                             selectedPreset = name
-                            Toast.makeText(this, "Preset carregado no editor local.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, "Timbre carregado no editor local.", Toast.LENGTH_SHORT).show()
                             buildInterface()
                         } else Toast.makeText(this, "Este preset foi salvo para " + pair[0] + ". Selecione esse efeito para carregá-lo.", Toast.LENGTH_LONG).show()
                     }
                 }
-            }.setPositiveButton("Criar preset") { _, _ ->
-                val input = EditText(this).apply { hint = "Nome do preset" }
+            }.setPositiveButton("Criar timbre") { _, _ ->
+                val input = EditText(this).apply { hint = "Nome do timbre" }
                 AlertDialog.Builder(this).setTitle("Salvar configuração atual").setView(input)
                     .setNegativeButton("Cancelar", null).setPositiveButton("Salvar") { _, _ ->
                         val name = input.text.toString().trim()
@@ -265,14 +309,14 @@ class MainActivity : Activity() {
                             val set = prefs.getStringSet("custom_presets", emptySet())?.toMutableSet() ?: mutableSetOf()
                             set.add(name); prefs.edit().putStringSet("custom_presets", set)
                                 .putString("custom.$name", selectedEffect + ":" + prefs.getInt(selectedEffect + ".GAIN", 50) + "," + prefs.getInt(selectedEffect + ".TONE", 50) + "," + prefs.getInt(selectedEffect + ".LEVEL", 70)).apply()
-                            Toast.makeText(this, "Preset salvo neste celular.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, "Timbre salvo neste celular.", Toast.LENGTH_SHORT).show()
                         }
                     }.show()
             }.setNegativeButton("Fechar", null).show()
     }
 
     private fun showAboutDialog() {
-        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.5.0")
+        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.6.0")
             .setMessage("Editor local, presets demonstrativos e pesquisa assistida de referências.\n\nA pesquisa online ainda não é uma IA que analisa e converte timbres automaticamente. MIDI/SysEx e gravação na pedaleira continuam desativados até validação técnica.")
             .setPositiveButton("Entendi", null).show()
     }
