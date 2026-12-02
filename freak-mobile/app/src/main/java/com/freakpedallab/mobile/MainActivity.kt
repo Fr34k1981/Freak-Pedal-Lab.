@@ -61,6 +61,11 @@ class MainActivity : Activity() {
         refreshUsbStatus()
     }
 
+    override fun onPause() {
+        UsbOboeLoopback.stop()
+        super.onPause()
+    }
+
     private fun buildInterface() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
