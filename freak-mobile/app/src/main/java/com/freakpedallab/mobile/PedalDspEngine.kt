@@ -108,7 +108,7 @@ internal class PedalDspEngine(private val sampleRate: Int = 48_000) {
                 val bass=0.5f+value(n,"Bass",50f);val mid=0.5f+value(n,"Mid",50f);val treble=0.5f+value(n,"Treble",50f)
                 for(i in x.indices){s.low+=0.035f*(x[i]-s.low);s.low2+=0.22f*(x[i]-s.low2);y[i]=s.low*bass+(s.low2-s.low)*mid+(x[i]-s.low2)*treble}
             }
-            "noise gate / noise suppressor", "noise gate", "noise suppressor" -> {
+            "noise gate / suppressor", "noise gate / noise suppressor", "noise gate", "noise suppressor" -> {
                 val threshold=0.002f+value(n,"Threshold",20f)*0.0015f
                 val attack=(1f/(sampleRate*(0.01f+value(n,"Attack",10f)*0.0008f))).coerceIn(0.00001f,1f)
                 val release=(1f/(sampleRate*(0.02f+value(n,"Release",35f)*0.006f))).coerceIn(0.000001f,0.1f)
