@@ -148,34 +148,32 @@ class MainActivity : Activity() {
         deviceCard.addView(label("VID 301A • PID 5555 • 7 interfaces (última leitura)", 12f, muted))
         page.addView(deviceCard)
 
-        page.addView(section("CADEIA DE EFEITOS"))
+        page.addView(section("CADEIA DE EFEITOS • CUBE BABY"))
         val chain = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val defaultOrder = "COMP,DRIVE,AMP,MOD,DELAY,REVERB"
-        val names = (prefs.getString("effect_order", defaultOrder) ?: defaultOrder).split(",").filter { it in listOf("COMP", "DRIVE", "AMP", "MOD", "DELAY", "REVERB") }.distinct().let { if (it.size == 6) it else defaultOrder.split(",") }
-        val glyphs = mapOf("COMP" to "◉", "DRIVE" to "●", "AMP" to "▦", "MOD" to "∿", "DELAY" to "◷", "REVERB" to "◇")
-        val colors = mapOf("COMP" to Color.LTGRAY, "DRIVE" to Color.rgb(255,145,35), "AMP" to cyan, "MOD" to purple, "DELAY" to Color.rgb(55,220,115), "REVERB" to Color.rgb(30,190,220))
-        names.forEachIndexed { index, name ->
+        val blocks = listOf(
+            "PREAMP" to driveColorForHome(),
+            "MOD / DELAY" to purple,
+            "REVERB / IR" to cyan,
+            "VOLUME" to Color.rgb(55,220,115)
+        )
+        blocks.forEach { (name, tint) ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(2), dp(9), dp(2), dp(9))
-                background = rounded(if (selectedEffect == name) Color.rgb(65,30,88) else panel,
-                    if (selectedEffect == name) purple else Color.rgb(55,60,82), 11)
-                setOnClickListener {
-                    selectedEffect = name
-                    prefs.edit().putString("selected_effect", name).apply()
-                    showEffectPanel()
-                }
-                setOnLongClickListener { showEffectOrderDialog(name); true }
+                setPadding(dp(3), dp(9), dp(3), dp(9))
+                background = rounded(panel, tint, 11)
+                setOnClickListener { openSection("PEDAL") }
             }
-            tile.addView(label(glyphs[name] ?: "●", 25f, colors[name] ?: Color.WHITE, true))
+            tile.addView(label("◆", 20f, tint, true))
             tile.addView(label(name, 9f, Color.WHITE, true))
-            chain.addView(tile, LinearLayout.LayoutParams(0, dp(78), 1f).apply {
+            chain.addView(tile, LinearLayout.LayoutParams(0, dp(70), 1f).apply {
                 setMargins(dp(2), 0, dp(2), 0)
             })
         }
         page.addView(chain)
-        page.addView(label("Toque em um efeito para editar. Pressione e segure para mudar sua posição.", 10f, muted).apply { setPadding(0, dp(5), 0, dp(8)) })
+        page.addView(label("Toque em qualquer bloco para abrir a mesa completa e ajustar todos os parâmetros.", 10f, muted).apply {
+            setPadding(0, dp(5), 0, dp(8))
+        })
         page.addView(section("CENAS A / B / C"))
         val scenes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("A", "B", "C").forEach { scene -> scenes.addView(action("CENA " + scene) { loadScene(scene) }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(3), 0, dp(3), 0) }) }
@@ -290,9 +288,15 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setTitle("GUARDAR CONFIGURAÇÃO ATUAL").setItems(scenes) { _, which -> saveScene(scenes[which].last().toString()) }.setNegativeButton("CANCELAR", null).show()
     }
 
+    private fun driveColorForHome() = Color.rgb(255, 155, 45)
+
     private fun saveScene(scene: String) {
-        val effects = listOf("COMP", "DRIVE", "AMP", "MOD", "DELAY", "REVERB")
-        val values = effects.flatMap { effect -> listOf("GAIN", "TONE", "LEVEL").map { key -> prefs.getInt(effect + "." + key, if (key == "LEVEL") 70 else 50) } }
+        val parameters = listOf("type", "gain", "tone", "reverb", "feedback", "volume", "time", "mix", "modulation", "cabinet")
+        val values = parameters.map { key -> prefs.getInt("live." + key, when (key) {
+            "type" -> 3; "gain" -> 3; "tone" -> 8; "reverb" -> 5; "feedback" -> 35
+            "volume" -> 80; "time" -> 16; "mix" -> 0; "modulation" -> 8; "cabinet" -> 1
+            else -> 0
+        }) } + listOf("irSection", "delaySection", "toneSection").map { key -> if (prefs.getBoolean(key, true)) 1 else 0 }
         prefs.edit().putString("scene_" + scene, values.joinToString(",")).apply()
         Toast.makeText(this, "Cena " + scene + " guardada neste celular.", Toast.LENGTH_SHORT).show()
     }
@@ -301,10 +305,14 @@ class MainActivity : Activity() {
         val saved = prefs.getString("scene_" + scene, null)
         if (saved == null) { Toast.makeText(this, "A Cena " + scene + " ainda não foi guardada. Use GUARDAR CENA ATUAL.", Toast.LENGTH_LONG).show(); return }
         val values = saved.split(",").mapNotNull { it.toIntOrNull() }
-        if (values.size != 18) { Toast.makeText(this, "Não foi possível ler esta cena.", Toast.LENGTH_SHORT).show(); return }
+        if (values.size != 13) { Toast.makeText(this, "Não foi possível ler esta cena.", Toast.LENGTH_SHORT).show(); return }
         val edit = prefs.edit()
-        var index = 0
-        for (effect in listOf("COMP", "DRIVE", "AMP", "MOD", "DELAY", "REVERB")) for (key in listOf("GAIN", "TONE", "LEVEL")) edit.putInt(effect + "." + key, values[index++].coerceIn(0, 100))
+        val parameters = listOf("type", "gain", "tone", "reverb", "feedback", "volume", "time", "mix", "modulation", "cabinet")
+        parameters.forEachIndexed { index, key -> edit.putInt("live." + key, values[index].coerceIn(0, when (key) {
+            "type", "cabinet" -> 8; "gain" -> 7; "tone", "reverb", "modulation" -> 15
+            "feedback", "volume" -> 127; "time" -> 31; "mix" -> 118; else -> 127
+        })) }
+        listOf("irSection", "delaySection", "toneSection").forEachIndexed { index, key -> edit.putBoolean(key, values[10 + index] != 0) }
         edit.apply()
         Toast.makeText(this, "Cena " + scene + " carregada como configuração local.", Toast.LENGTH_SHORT).show()
         buildInterface()
