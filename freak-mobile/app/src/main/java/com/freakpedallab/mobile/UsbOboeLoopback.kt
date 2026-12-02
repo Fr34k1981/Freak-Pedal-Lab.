@@ -23,11 +23,18 @@ internal object UsbOboeLoopback {
         if (inputs.isEmpty()) return "ENTRADA USB AUDIO NÃO DISPONÍVEL\nO Android não expôs uma fonte USB. Nenhum microfone interno será usado."
         if (outputs.isEmpty()) return "SAÍDA USB AUDIO NÃO DISPONÍVEL\nO Android não expôs um destino USB. Nenhum alto-falante interno será usado."
 
-        val pair = inputs.asSequence().flatMap { input ->
+        val matchingPair = inputs.asSequence().flatMap { input ->
             outputs.asSequence().map { output -> input to output }
         }.firstOrNull { (input, output) ->
             input.productName.toString().equals(output.productName.toString(), ignoreCase = true)
-        } ?: (inputs.first() to outputs.first())
+        }
+        val pair = matchingPair ?: if (inputs.size == 1 && outputs.size == 1) {
+            inputs.first() to outputs.first()
+        } else {
+            return "NÃO FOI POSSÍVEL ASSOCIAR ENTRADA E SAÍDA USB COM SEGURANÇA.\n" +
+                "Entradas: " + inputs.joinToString { "${it.productName} (ID ${it.id})" } +
+                "\nSaídas: " + outputs.joinToString { "${it.productName} (ID ${it.id})" }
+        }
 
         val (input, output) = pair
         val commonRates = input.sampleRates.toSet().intersect(output.sampleRates.toSet())
