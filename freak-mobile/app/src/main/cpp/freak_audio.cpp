@@ -285,19 +285,33 @@ private:
 
 class InputCallback final : public oboe::AudioStreamDataCallback {
 public:
-    explicit InputCallback(SampleRing& ring) : ring_(ring) {}
+    InputCallback(SampleRing& ring, std::atomic<int>& peerError, std::atomic<bool>& active)
+        : ring_(ring), peerError_(peerError), active_(active) {}
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream*, void* audioData, int32_t frames) override {
+        if (peerError_.load(std::memory_order_acquire) != 0) {
+            active_.store(false, std::memory_order_release);
+            return oboe::DataCallbackResult::Stop;
+        }
         ring_.push(static_cast<const float*>(audioData), frames);
         return oboe::DataCallbackResult::Continue;
     }
 private:
     SampleRing& ring_;
+    std::atomic<int>& peerError_;
+    std::atomic<bool>& active_;
 };
 
 class OutputCallback final : public oboe::AudioStreamDataCallback {
 public:
-    OutputCallback(SampleRing& ring, DspProcessor& dsp) : ring_(ring), dsp_(dsp) {}
+    OutputCallback(SampleRing& ring, DspProcessor& dsp,
+                   std::atomic<int>& inputError, std::atomic<bool>& active)
+        : ring_(ring), dsp_(dsp), inputError_(inputError), active_(active) {}
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream* stream, void* audioData, int32_t frames) override {
+        if (inputError_.load(std::memory_order_acquire) != 0) {
+            std::fill_n(static_cast<float*>(audioData), frames, 0.0f);
+            active_.store(false, std::memory_order_release);
+            return oboe::DataCallbackResult::Stop;
+        }
         auto* output = static_cast<float*>(audioData);
         ring_.pop(output, frames);
         dsp_.process(output, frames, stream->getSampleRate());
@@ -306,11 +320,26 @@ public:
 private:
     SampleRing& ring_;
     DspProcessor& dsp_;
+    std::atomic<int>& inputError_;
+    std::atomic<bool>& active_;
+};
+
+class StreamErrorCallback final : public oboe::AudioStreamErrorCallback {
+public:
+    explicit StreamErrorCallback(std::atomic<int>& error) : error_(error) {}
+    void onErrorAfterClose(oboe::AudioStream*, oboe::Result error) override {
+        error_.store(static_cast<int>(error), std::memory_order_release);
+    }
+private:
+    std::atomic<int>& error_;
 };
 
 class UsbAudioBridge {
 public:
-    UsbAudioBridge() : inputCallback_(ring_), outputCallback_(ring_, dsp_) {}
+    UsbAudioBridge()
+        : inputCallback_(ring_, outputError_, active_),
+          outputCallback_(ring_, dsp_, inputError_, active_),
+          inputErrorCallback_(inputError_), outputErrorCallback_(outputError_) {}
 
     std::string configure(const int* ids, const float* params, const bool* enabled, int count) {
         std::lock_guard<std::mutex> lock(lifecycleMutex_);
@@ -323,6 +352,8 @@ public:
         stopLocked();
         if (inputId < 0 || outputId < 0) return "ERRO: IDs USB inválidos.";
         if (sampleRate < 8000 || sampleRate > 192000) return "ERRO: taxa de amostragem inválida.";
+        inputError_.store(0, std::memory_order_release);
+        outputError_.store(0, std::memory_order_release);
         ring_.reset();
         dsp_.resetStates();
         auto result = openInput(inputId, sampleRate);
@@ -367,10 +398,14 @@ public:
     std::string stats() const {
         char report[224];
         std::snprintf(report, sizeof(report),
-            "Ativo: %s\nPedais DSP na cadeia: %d\nUnderruns: %llu amostras\nOverruns: %llu amostras",
+            "Ativo: %s\nDSP: %d pedais\nUnderruns: %llu amostras\nOverruns: %llu amostras\nErro entrada: %s\nErro saída: %s",
             active_.load(std::memory_order_acquire) ? "sim" : "não", dsp_.count(),
             static_cast<unsigned long long>(ring_.underruns()),
-            static_cast<unsigned long long>(ring_.overruns()));
+            static_cast<unsigned long long>(ring_.overruns()),
+            inputError_.load(std::memory_order_acquire) == 0 ? "nenhum" :
+                oboe::convertToText(static_cast<oboe::Result>(inputError_.load(std::memory_order_relaxed))),
+            outputError_.load(std::memory_order_acquire) == 0 ? "nenhum" :
+                oboe::convertToText(static_cast<oboe::Result>(outputError_.load(std::memory_order_relaxed))));
         return report;
     }
 private:
@@ -382,7 +417,8 @@ private:
             ->setChannelConversionAllowed(true)
             ->setFormatConversionAllowed(true)
             ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
-            ->setDataCallback(&inputCallback_);
+            ->setDataCallback(&inputCallback_)
+            ->setErrorCallback(&inputErrorCallback_);
         builder.setSharingMode(oboe::SharingMode::Exclusive);
         auto result = builder.openStream(inputStream_);
         if (result != oboe::Result::OK) {
@@ -399,7 +435,8 @@ private:
             ->setChannelConversionAllowed(true)
             ->setFormatConversionAllowed(true)
             ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
-            ->setDataCallback(&outputCallback_);
+            ->setDataCallback(&outputCallback_)
+            ->setErrorCallback(&outputErrorCallback_);
         builder.setSharingMode(oboe::SharingMode::Exclusive);
         auto result = builder.openStream(outputStream_);
         if (result != oboe::Result::OK) {
@@ -411,20 +448,22 @@ private:
     void stopLocked() {
         active_.store(false, std::memory_order_release);
         if (outputStream_) {
-            outputStream_->requestStop();
-            outputStream_->close();
+            if (outputError_.load(std::memory_order_acquire) == 0) outputStream_->requestStop();
+            if (outputStream_->getState() != oboe::StreamState::Closed) outputStream_->close();
             outputStream_.reset();
         }
         if (inputStream_) {
-            inputStream_->requestStop();
-            inputStream_->close();
+            if (inputError_.load(std::memory_order_acquire) == 0) inputStream_->requestStop();
+            if (inputStream_->getState() != oboe::StreamState::Closed) inputStream_->close();
             inputStream_.reset();
         }
     }
     SampleRing ring_;
     DspProcessor dsp_;
+    std::atomic<int> inputError_{0}, outputError_{0};
     InputCallback inputCallback_;
     OutputCallback outputCallback_;
+    StreamErrorCallback inputErrorCallback_, outputErrorCallback_;
     std::shared_ptr<oboe::AudioStream> inputStream_, outputStream_;
     mutable std::mutex lifecycleMutex_;
     std::atomic<bool> active_{false};
