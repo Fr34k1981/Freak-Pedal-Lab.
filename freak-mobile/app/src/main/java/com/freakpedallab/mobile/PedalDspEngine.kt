@@ -12,6 +12,7 @@ import kotlin.math.tanh
  * Mantenha a mesma instância entre blocos para preservar delays, LFOs e envelopes.
  */
 internal class PedalDspEngine(private val sampleRate: Int = 48_000) {
+    init { require(sampleRate >= 8_000) { "Taxa de amostragem inválida: $sampleRate" } }
     data class Node(val id: String, val effect: String, val enabled: Boolean = true,
                     val parameters: Map<String, Float> = emptyMap())
     private data class State(var phase: Double = 0.0, var index: Int = 0,
@@ -31,7 +32,10 @@ internal class PedalDspEngine(private val sampleRate: Int = 48_000) {
             val delay = delays.getOrPut(node.id) { FloatArray(delaySize) }
             audio = process(audio, node, state, delay)
         }
-        for (i in audio.indices) audio[i] = audio[i].coerceIn(-1f, 1f)
+        for (i in audio.indices) {
+            val sample = audio[i]
+            audio[i] = if (sample.isFinite()) sample.coerceIn(-1f, 1f) else 0f
+        }
         return audio
     }
 
@@ -92,7 +96,9 @@ internal class PedalDspEngine(private val sampleRate: Int = 48_000) {
             }
             "reverb" -> {
                 val room=value(n,"Reverb",45f);val mix=value(n,"Mix",30f)
-                for(i in x.indices){var wet=0f;for(t in intArrayOf(149,211,263,293))wet+=d[(s.index-t+delaySize)%delaySize];wet*=0.25f;d[s.index]=x[i]+wet*(0.25f+room*0.68f);s.index=(s.index+1)%delaySize;y[i]=x[i]*(1-mix)+wet*mix}
+                // Taps são constantes: não alocar um novo array a cada amostra do áudio.
+                val taps = intArrayOf(149,211,263,293)
+                for(i in x.indices){var wet=0f;for(t in taps)wet+=d[(s.index-t+delaySize)%delaySize];wet*=0.25f;d[s.index]=x[i]+wet*(0.25f+room*0.68f);s.index=(s.index+1)%delaySize;y[i]=x[i]*(1-mix)+wet*mix}
             }
             "compressor" -> {
                 val threshold=0.05f+value(n,"Threshold",45f)*0.009f;val ratio=1+value(n,"Ratio",55f)*9
