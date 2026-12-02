@@ -347,7 +347,6 @@ class MainActivity : Activity() {
     private fun showVisualSimulatorPage(page: LinearLayout) {
         page.addView(label("LABORATÓRIO DE TIMBRES • TESTE COM ÁUDIO", 16f, cyan, true))
         page.addView(label("Escolha uma frase musical original, selecione um efeito e aperte OUVIR. O áudio sai pelo alto-falante ou fone do celular.", 11f, muted))
-
         page.addView(label("1 • ESCOLHA O TRECHO", 13f, Color.WHITE, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
         val clipPicker = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, DemoGuitarClips.names)
@@ -355,8 +354,7 @@ class MainActivity : Activity() {
         }
         page.addView(clipPicker, LinearLayout.LayoutParams(-1, dp(50)))
         page.addView(label("Clean: arpejo • Rock: riff com acordes • Lead: frase melódica", 10f, muted))
-
-        val effects = listOf("Sem efeito") + PedalEffectsCatalog.groups.flatMap { it.effects }.map { it.name }
+        val effects = listOf("Sem efeito") + PedalEffectsCatalog.groups.flatMap { group -> group.effects.map { it.name } }
         page.addView(label("2 • ESCOLHA O PEDAL", 13f, Color.WHITE, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
         val picker = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, effects)
@@ -364,38 +362,27 @@ class MainActivity : Activity() {
             background = rounded(Color.rgb(22,24,39), purple, 8)
         }
         page.addView(picker, LinearLayout.LayoutParams(-1, dp(50)))
-
-        val amountLabel = label("INTENSIDADE • 55%", 12f, Color.WHITE, true).apply {
-            gravity = Gravity.START
-            setPadding(0, dp(12), 0, 0)
-        }
+        val amountLabel = label("INTENSIDADE • 55%", 12f, Color.WHITE, true).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, 0) }
         page.addView(amountLabel)
         val amount = SeekBar(this).apply {
-            max = 100
-            progress = 55
+            max = 100; progress = 55
             progressTintList = android.content.res.ColorStateList.valueOf(purple)
             thumbTintList = android.content.res.ColorStateList.valueOf(cyan)
         }
         page.addView(amount)
-
         val graph = PedalVisualSimulatorView(this)
         graph.setSimulation("Overdrive", 55)
         page.addView(label("VISUALIZAÇÃO DO PROCESSAMENTO", 12f, cyan, true).apply { setPadding(0, dp(14), 0, dp(4)) })
         page.addView(graph, LinearLayout.LayoutParams(-1, dp(190)).apply { topMargin = dp(5); bottomMargin = dp(10) })
         val explanation = label("Demonstração sonora sintetizada: timbre de corda dedilhada, não gravação de guitarra real.", 10f, muted)
         page.addView(explanation)
-
         fun update() {
             val selected = picker.selectedItem?.toString() ?: "Sem efeito"
             amountLabel.text = "INTENSIDADE • " + amount.progress + "%"
-            val visualEffect = if (selected == "Sem efeito") "Overdrive" else selected
-            graph.setSimulation(visualEffect, amount.progress)
+            graph.setSimulation(if (selected == "Sem efeito") "Overdrive" else selected, amount.progress)
             demoAudioPlayer.configure(selected, amount.progress)
-            explanation.text = if (selected == "Sem efeito") {
-                "Sem efeito: você ouve a frase original sintetizada, como referência dry."
-            } else {
-                "Áudio processado em tempo real pelo protótipo DSP: " + selected + ". O algoritmo e os parâmetros ainda estão em desenvolvimento."
-            }
+            explanation.text = if (selected == "Sem efeito") "Sem efeito: frase original sintetizada, como referência dry."
+                else "Áudio processado em tempo real pelo protótipo DSP: " + selected + ". Algoritmos e parâmetros ainda estão em desenvolvimento."
         }
         picker.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -406,28 +393,156 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(bar: SeekBar?) {}
             override fun onStopTrackingTouch(bar: SeekBar?) {}
         })
-
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         controls.addView(action("▶ OUVIR / RECOMEÇAR") {
-            update()
-            demoAudioPlayer.play(clipPicker.selectedItemPosition)
+            update(); demoAudioPlayer.play(clipPicker.selectedItemPosition)
             Toast.makeText(this@MainActivity, "Trecho iniciado. Use STOP para encerrar.", Toast.LENGTH_SHORT).show()
         }, LinearLayout.LayoutParams(0, dp(50), 1f).apply { setMargins(0, dp(10), dp(4), 0) })
-        controls.addView(action("■ STOP") {
-            demoAudioPlayer.stop()
-        }, LinearLayout.LayoutParams(0, dp(50), 1f).apply { setMargins(dp(4), dp(10), 0, 0) })
+        controls.addView(action("■ STOP") { demoAudioPlayer.stop() },
+            LinearLayout.LayoutParams(0, dp(50), 1f).apply { setMargins(dp(4), dp(10), 0, 0) })
         page.addView(controls)
         page.addView(action("RESTAURAR TESTE") {
-            demoAudioPlayer.stop()
-            clipPicker.setSelection(0)
-            picker.setSelection(0)
-            amount.progress = 55
-            update()
+            demoAudioPlayer.stop(); clipPicker.setSelection(0); picker.setSelection(0); amount.progress = 55; update()
         }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(7) })
-        page.addView(label("NOTA TÉCNICA: as frases são sintetizadas no próprio aplicativo com modelo de corda dedilhada e processadas pelo motor DSP. A saída é áudio real do Android, mas ainda não é captura de guitarra nem integração com a Cube Baby. Use fone ou volume moderado.", 10f, Color.rgb(255,190,55)).apply {
-            setPadding(0, dp(12), 0, dp(8))
-        })
+        page.addView(label("NOTA TÉCNICA: frases sintetizadas no próprio aplicativo com modelo de corda dedilhada e processadas pelo motor DSP. A saída é áudio do Android, mas não é captura de guitarra nem integração com a Cube Baby. Use fone ou volume moderado.", 10f, Color.rgb(255,190,55)).apply { setPadding(0, dp(12), 0, dp(8)) })
         update()
+    }
+
+    private fun showToolsDialog() {
+        val options = arrayOf("Afinador nativo Cube Baby", "Bluetooth de áudio", "Metrônomo", "Tap Tempo", "Analisador de sinal")
+        val details = arrayOf(
+            "O afinador já existe na própria pedaleira: mantenha os footswitches B + C pressionados por aproximadamente 2 segundos para entrar ou sair do modo TUNER. Use os LEDs/knobs como indicação de afinação.",
+            "Para ativar ou desativar o Bluetooth de áudio, mantenha A + B pressionados por aproximadamente 2 segundos. Bluetooth é áudio sem fio; não é o canal de edição dos parâmetros.",
+            "O metrônomo integrado ao Freak será uma ferramenta independente, sem alterar o preset da pedaleira.",
+            "O Tap Tempo permitirá calcular o andamento e preparar o valor TIME do delay no editor.",
+            "O analisador dependerá da captura do sinal de áudio. Não confundir o áudio Bluetooth com comunicação USB-MIDI."
+        )
+        AlertDialog.Builder(this).setTitle("FERRAMENTAS MUSICAIS")
+            .setItems(options) { _, which -> showModuleDialog(options[which].uppercase(), details[which]) }
+            .setNegativeButton("FECHAR", null).show()
+    }
+    private fun showToneAiDialog() {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
+        fun field(hintText: String): EditText = EditText(this).apply { hint = hintText; setSingleLine(true) }
+        val artist = field("Artista ou banda — ex.: Pink Floyd")
+        val song = field("Música — ex.: Comfortably Numb")
+        val target = field("Timbre desejado — ex.: solo próximo ao original")
+        box.addView(artist); box.addView(song); box.addView(target)
+        AlertDialog.Builder(this).setTitle("FREAK IA • CONSTRUTOR DE TIMBRES").setView(box)
+            .setNegativeButton("Fechar", null)
+            .setPositiveButton("Consultar referências") { _, _ ->
+                val a = artist.text.toString().trim(); val s = song.text.toString().trim(); val t = target.text.toString().trim()
+                if (a.isBlank() || s.isBlank()) Toast.makeText(this, "Informe artista e música.", Toast.LENGTH_SHORT).show()
+                else {
+                    val query = java.net.URLEncoder.encode(a + " " + s + " guitar tone settings effects amp " + t, "UTF-8")
+                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=" + query)))
+                }
+            }.show()
+        Toast.makeText(this, "Nesta versão, a pesquisa abre referências online; a análise por IA será integrada na próxima etapa.", Toast.LENGTH_LONG).show()
+    }
+
+    private fun captureCurrentSnapshot(): String {
+        val defaults = mapOf(
+            "type" to 3, "gain" to 3, "tone" to 8, "reverb" to 5,
+            "feedback" to 35, "volume" to 80, "time" to 16,
+            "mix" to 0, "modulation" to 8, "cabinet" to 1
+        )
+        val params = listOf("type", "gain", "tone", "reverb", "feedback", "volume", "time", "mix", "modulation", "cabinet")
+        val values = params.map { key -> prefs.getInt("live." + key, defaults[key] ?: 0) }
+        val sections = listOf("irSection", "delaySection", "toneSection").map { if (prefs.getBoolean(it, true)) 1 else 0 }
+        return (values + sections).joinToString(",")
+    }
+
+    private fun applySnapshot(raw: String): Boolean {
+        val values = raw.split(",").mapNotNull { it.toIntOrNull() }
+        if (values.size != 13) return false
+        val limits = listOf(8, 7, 15, 15, 127, 127, 31, 118, 15, 8)
+        val params = listOf("type", "gain", "tone", "reverb", "feedback", "volume", "time", "mix", "modulation", "cabinet")
+        val edit = prefs.edit()
+        params.forEachIndexed { index, key -> edit.putInt("live." + key, values[index].coerceIn(0, limits[index])) }
+        listOf("irSection", "delaySection", "toneSection").forEachIndexed { index, key -> edit.putBoolean(key, values[10 + index] != 0) }
+        edit.apply()
+        return true
+    }
+
+    private fun showPresetLibraryDialog() {
+        val custom = prefs.getStringSet("custom_presets", emptySet())?.toList()?.sorted() ?: emptyList()
+        val factory = listOf("Clean Glass", "Blues Drive", "Classic Rock")
+        val names = factory + custom
+        AlertDialog.Builder(this).setTitle("BIBLIOTECA DE TIMBRES • " + names.size)
+            .setItems(names.toTypedArray()) { _, which ->
+                val name = names[which]
+                if (name in factory) {
+                    applyPreset(name)
+                } else {
+                    val saved = prefs.getString("custom." + name, null)
+                    if (saved != null && applySnapshot(saved)) {
+                        selectedPreset = name
+                        prefs.edit().putString("selected_preset", name).apply()
+                        Toast.makeText(this, "Timbre completo carregado: " + name, Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, "Este timbre antigo precisa ser recriado para incluir todos os blocos.", Toast.LENGTH_LONG).show()
+                    }
+                }
+                openSection("PRESETS")
+            }
+            .setPositiveButton("CRIAR TIMBRE") { _, _ ->
+                val input = EditText(this).apply { hint = "Nome do timbre" }
+                AlertDialog.Builder(this).setTitle("SALVAR TIMBRE COMPLETO").setView(input)
+                    .setNegativeButton("CANCELAR", null).setPositiveButton("SALVAR") { _, _ ->
+                        val name = input.text.toString().trim()
+                        if (name.isNotBlank()) {
+                            val set = prefs.getStringSet("custom_presets", emptySet())?.toMutableSet() ?: mutableSetOf()
+                            set.add(name)
+                            prefs.edit().putStringSet("custom_presets", set)
+                                .putString("custom." + name, captureCurrentSnapshot())
+                                .putString("selected_preset", name).apply()
+                            selectedPreset = name
+                            Toast.makeText(this, "Timbre completo salvo: " + name, Toast.LENGTH_SHORT).show()
+                            openSection("PRESETS")
+                        }
+                    }.show()
+            }.setNegativeButton("FECHAR", null).show()
+    }
+
+    private fun showAboutDialog() {
+        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.9.0")
+            .setMessage("Editor local, presets demonstrativos e pesquisa assistida de referências.\n\nA pesquisa online ainda não é uma IA que analisa e converte timbres automaticamente. MIDI/SysEx e gravação na pedaleira continuam desativados até validação técnica.")
+            .setPositiveButton("Entendi", null).show()
+    }
+
+    private fun addSectionToggle(container: LinearLayout, key: String, title: String, tint: Int) {
+        val toggle = CheckBox(this).apply {
+            text = title
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            buttonTintList = android.content.res.ColorStateList.valueOf(tint)
+            isChecked = prefs.getBoolean(key, true)
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
+        }
+        container.addView(toggle)
+    }
+
+
+    private fun pedalBoardOrder(): MutableList<String> {
+        val saved = prefs.getString("virtual_pedal_board", "") ?: ""
+        return saved.split("|").filter { it.isNotBlank() && PedalEffectsCatalog.groups.flatMap { g -> g.effects }.any { e -> e.name == it } }.toMutableList()
+    }
+
+    private fun savePedalBoard(order: List<String>) {
+        prefs.edit().putString("virtual_pedal_board", order.joinToString("|")).apply()
+    }
+
+    private fun addPedalToBoard(effect: PedalEffectsCatalog.Effect) {
+        val order = pedalBoardOrder()
+        if (effect.name !in order) {
+            order.add(effect.name)
+            savePedalBoard(order)
+            Toast.makeText(this, effect.name + " adicionado à pedaleira", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, effect.name + " já está na pedaleira", Toast.LENGTH_SHORT).show()
+        }
+        openSection("CATÁLOGO")
     }
 
     private fun showPedalCatalogPage(page: LinearLayout) {
@@ -884,7 +999,7 @@ class MainActivity : Activity() {
             registerReceiver(permissionReceiver, filter)
         }
     }
-    override fun onStop() {
+    override fun onDestroy() {\n        demoAudioPlayer.stop()\n        super.onDestroy()\n    }\n    override fun onStop() {
         try { unregisterReceiver(permissionReceiver) } catch (_: IllegalArgumentException) {}
         super.onStop()
     }
