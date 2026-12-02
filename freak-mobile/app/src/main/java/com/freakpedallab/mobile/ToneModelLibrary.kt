@@ -31,7 +31,7 @@ internal object ToneModelLibrary {
             listOf("Overdrive", "Distorção", "Fuzz", "Boost", "Amplificador", "IR / Cabinet"),
             "NAM A1/A2, IR WAV e outros formatos listados pela API",
             "https://www.tone3000.com/api",
-            "API documentada • integração pendente • credenciais seguras necessárias"
+            "API documentada • inspeção de arquivo local em desenvolvimento • OAuth/integração pendentes"
         ),
         Source(
             "Neural Amp Modeler (NAM)",
@@ -40,7 +40,7 @@ internal object ToneModelLibrary {
             listOf("Overdrive", "Distorção", "Fuzz", "Boost", "Amplificador"),
             ".nam • A1/A2 conforme runtime",
             "https://github.com/sdatkinson/NeuralAmpModelerCore",
-            "Core C++ MIT identificado • integração Android/NDK pendente"
+            "Core C++ MIT identificado • inspeção NAM local • runtime Android/NDK pendente"
         ),
         Source(
             "GuitarML • PedalNetRT",
@@ -49,7 +49,7 @@ internal object ToneModelLibrary {
             listOf("Overdrive", "Distorção", "Fuzz"),
             "Modelos do ecossistema GuitarML",
             "https://github.com/GuitarML/PedalNetRT",
-            "Referência técnica • runtime Android pendente"
+            "Referência técnica • runtime Android pendente • licença GPL-3.0"
         ),
         Source(
             "GuitarML • SmartAmpPro",
