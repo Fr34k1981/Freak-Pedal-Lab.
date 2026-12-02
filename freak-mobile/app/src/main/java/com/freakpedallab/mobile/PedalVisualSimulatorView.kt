@@ -28,8 +28,8 @@ internal class PedalVisualSimulatorView(context: Context) : View(context) {
     }
     private var effect = "Overdrive"
     private var intensity = 55
-    private val input = FloatArray(1024)
-    private var output = FloatArray(1024)
+    private val input = FloatArray(8192)
+    private var output = FloatArray(8192)
 
     init { setLayerType(View.LAYER_TYPE_SOFTWARE, null); refreshSignal() }
 
@@ -41,10 +41,10 @@ internal class PedalVisualSimulatorView(context: Context) : View(context) {
     }
 
     private fun refreshSignal() {
-        val sampleRate = 48_000
+        val sampleRate = 8_000
         for (i in input.indices) {
-            val fundamental = sin(2.0 * PI * 440.0 * i / sampleRate)
-            val harmonic = 0.16 * sin(2.0 * PI * 880.0 * i / sampleRate)
+            val fundamental = sin(2.0 * PI * 220.0 * i / sampleRate)
+            val harmonic = 0.16 * sin(2.0 * PI * 440.0 * i / sampleRate)
             input[i] = ((fundamental + harmonic) * 0.42).toFloat()
         }
         val key = when (effect.lowercase()) {
@@ -114,6 +114,7 @@ internal class PedalVisualSimulatorView(context: Context) : View(context) {
         canvas.drawPath(pathIn, inputPaint)
         canvas.drawPath(pathOut, outputPaint)
         textPaint.textSize = 22f
-        canvas.drawText("SAÍDA • ${effect.uppercase()} • ${intensity}%", left, height - 9f, outputPaint)
+        textPaint.color = 0xFFBE41FF.toInt()
+        canvas.drawText("SAÍDA • ${effect.uppercase()} • ${intensity}%", left, height - 9f, textPaint)
     }
 }
