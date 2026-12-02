@@ -12,7 +12,7 @@ A interface está organizada em páginas conectadas por um estado compartilhado 
 - **PRESETS:** cenas locais A/B/C e biblioteca de timbres.
 - **USB / AJUSTES:** diagnóstico e leitura passiva.
 
-A lista de modelos, os limites de parâmetros e a arquitetura do produto estão em [docs/product-architecture-v0.8.md](../../docs/product-architecture-v0.8.md).
+A lista de modelos, os limites de parâmetros e a arquitetura do produto estão em [docs/product-architecture-v0.8.md](../docs/product-architecture-v0.8.md).
 
 ## Limite técnico desta versão
 
