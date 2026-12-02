@@ -203,9 +203,16 @@ internal object UsbAudioActiveTest {
                     return@Thread
                 }
                 track.play()
-                Thread.sleep(650)
+                Thread.sleep(120)
+                val routedOutput = track.routedDevice
+                if (routedOutput == null || routedOutput.id != output.id) {
+                    try { track.stop() } catch (_: Exception) {}
+                    callback("ROTA USB NÃO CONFIRMADA\nO Android não confirmou a saída USB efetiva. Tom interrompido para evitar reprodução em outro alto-falante.")
+                    return@Thread
+                }
+                Thread.sleep(530)
                 track.stop()
-                callback("TOM USB ENVIADO\nSaída: " + output.productName + "\n440 Hz • 48 kHz • estéreo • PCM16\nDuração: 0,5 s • nível baixo (-22 dBFS aprox.)\n\nConfirme se ouviu o tom na saída conectada. Latência ainda não foi medida.")
+                callback("TOM ENVIADO PELA ROTA USB CONFIRMADA\nSaída: " + routedOutput.productName + "\n440 Hz • 48 kHz • estéreo • PCM16\nDuração aproximada: 0,5 s • nível baixo (-22 dBFS aprox.)\n\nA confirmação da rota não substitui a confirmação auditiva. Latência ainda não foi medida.")
             } catch (e: Exception) {
                 callback("FALHA NA SAÍDA USB: " + e.javaClass.simpleName + " • " + (e.message ?: "sem detalhes"))
             } finally {
