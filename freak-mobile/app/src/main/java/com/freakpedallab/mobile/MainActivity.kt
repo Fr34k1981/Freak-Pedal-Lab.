@@ -93,7 +93,7 @@ class MainActivity : Activity() {
         unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
         unicornBadge.addView(label("MAGIC", 8f, cyan, true))
         header.addView(unicornBadge)
-        header.addView(label("MOBILE 0.10.0", 10f, purple, true))
+        header.addView(label("MOBILE 0.11.0", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("PEDAL", "AMPLIFICADORES", "EFEITOS", "IR CAB", "PRESETS").forEach { item ->
@@ -263,8 +263,12 @@ class MainActivity : Activity() {
             "IR CAB" -> showIrPage(page)
             "PRESETS", "TIMBRES" -> showPresetsPage(page)
             "FREAK IA" -> page.addView(action("ABRIR CONSTRUTOR DE TIMBRES") { showToneAiDialog() }, LinearLayout.LayoutParams(-1, dp(48)))
-            "USB" -> { usbStatus = label("USB", 16f, Color.YELLOW, true); page.addView(usbStatus); output = label("Relatório USB", 12f, muted); output.setTextIsSelectable(true); page.addView(output); page.addView(action("EXAMINAR DISPOSITIVO") { scanDevices() }, LinearLayout.LayoutParams(-1, dp(48))); page.addView(action("LER DESCRITORES • SOMENTE LEITURA") { inspectDescriptors() }, LinearLayout.LayoutParams(-1, dp(48))); scanDevices() }
-            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.10.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
+            "USB" -> { usbStatus = label("USB", 16f, Color.YELLOW, true); page.addView(usbStatus); output = label("Relatório USB", 12f, muted); output.setTextIsSelectable(true); page.addView(output); page.addView(action("EXAMINAR DISPOSITIVO") { scanDevices() }, LinearLayout.LayoutParams(-1, dp(48))); page.addView(action("LER DESCRITORES • SOMENTE LEITURA") { inspectDescriptors() }, LinearLayout.LayoutParams(-1, dp(48)))
+                page.addView(action("DIAGNÓSTICO DE ÁUDIO ANDROID") {
+                    output.text = AndroidAudioRouteInspector.describe(this)
+                }, LinearLayout.LayoutParams(-1, dp(48)))
+                scanDevices() }
+            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.11.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
         }
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.rgb(12, 13, 25)) }
         listOf("PEDAL", "AMP", "EFEITOS", "CATÁLOGO", "IR CAB", "PRESETS").forEach { raw ->
