@@ -546,9 +546,18 @@ class MainActivity : Activity() {
         })
     }
 
+    private fun formatControlValue(parameter: String, title: String, value: Int, maximum: Int): String {
+        return when (parameter) {
+            "type" -> title + " • " + (value + 1) + " / 9 • " + (CubeBabyCatalog.preamps.getOrNull(value)?.name ?: "Modelo")
+            "cabinet" -> title + " • " + (CubeBabyCatalog.cabinets.getOrNull(value)?.name ?: value.toString())
+            "modulation" -> title + " • " + CubeBabyCatalog.modulationName(value) + " (" + value + "/" + maximum + ")"
+            else -> title + "   " + value + " / " + maximum
+        }
+    }
+
     private fun addControl(container: LinearLayout, parameter: String, title: String, maximum: Int, initial: Int, tint: Int) {
         val stored = prefs.getInt("live.$parameter", initial).coerceIn(0, maximum)
-        val value = label(title + "   " + stored + " / " + maximum, 11f, Color.WHITE, true).apply {
+        val value = label(formatControlValue(parameter, title, stored, maximum), 11f, Color.WHITE, true).apply {
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
         }
         container.addView(value)
@@ -559,7 +568,7 @@ class MainActivity : Activity() {
             thumbTintList = android.content.res.ColorStateList.valueOf(tint)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    value.text = title + "   " + progress + " / " + maximum
+                    value.text = formatControlValue(parameter, title, progress, maximum)
                     if (fromUser) prefs.edit().putInt("live.$parameter", progress).apply()
                 }
                 override fun onStartTrackingTouch(bar: SeekBar?) {}
