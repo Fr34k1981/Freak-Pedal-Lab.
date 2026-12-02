@@ -94,7 +94,7 @@ class MainActivity : Activity() {
         unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
         unicornBadge.addView(label("MAGIC", 8f, cyan, true))
         header.addView(unicornBadge)
-        header.addView(label("MOBILE 0.15.0", 10f, purple, true))
+        header.addView(label("MOBILE 0.16.0", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("PEDAL", "AMPLIFICADORES", "EFEITOS", "IR CAB", "PRESETS").forEach { item ->
@@ -273,12 +273,26 @@ class MainActivity : Activity() {
                 page.addView(label("Encontre modelos e referências por tipo de pedal. Nesta etapa, a IA organiza fontes e compatibilidades; a análise automática de áudio e a execução de modelos ainda serão integradas.", 11f, muted))
                 page.addView(action("ABRIR BIBLIOTECA DE MODELOS") { openSection("BIBLIOTECA DE TIMBRES") }, LinearLayout.LayoutParams(-1, dp(48)))
             }
-            "USB" -> { usbStatus = label("USB", 16f, Color.YELLOW, true); page.addView(usbStatus); output = label("Relatório USB", 12f, muted); output.setTextIsSelectable(true); page.addView(output); page.addView(action("EXAMINAR DISPOSITIVO") { scanDevices() }, LinearLayout.LayoutParams(-1, dp(48))); page.addView(action("LER DESCRITORES • SOMENTE LEITURA") { inspectDescriptors() }, LinearLayout.LayoutParams(-1, dp(48)))
-                page.addView(action("DIAGNÓSTICO DE ÁUDIO ANDROID") {
+            "USB" -> {
+                usbStatus = label("USB", 16f, Color.YELLOW, true)
+                page.addView(usbStatus)
+                output = label("Relatório USB", 12f, muted)
+                output.setTextIsSelectable(true)
+                output.gravity = Gravity.START
+                output.textAlignment = TextView.TEXT_ALIGNMENT_VIEW_START
+                page.addView(output)
+                page.addView(action("EXAMINAR DISPOSITIVO") { scanDevices() }, LinearLayout.LayoutParams(-1, dp(48)))
+                page.addView(action("DIAGNÓSTICO AVANÇADO • SOMENTE LEITURA") {
+                    output.text = UsbAdvancedDiagnostic.describe(this)
+                }, LinearLayout.LayoutParams(-1, dp(48)))
+                page.addView(action("LER DESCRITORES BRUTOS • SOMENTE LEITURA") { inspectDescriptors() }, LinearLayout.LayoutParams(-1, dp(48)))
+                page.addView(action("ROTAS DE ÁUDIO DO ANDROID") {
                     output.text = AndroidAudioRouteInspector.describe(this)
                 }, LinearLayout.LayoutParams(-1, dp(48)))
-                scanDevices() }
-            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.13.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
+                page.addView(label("Esta etapa não transmite MIDI/SysEx, não altera presets e não grava memória ou firmware.", 10f, Color.rgb(255,190,55)))
+                scanDevices()
+            }
+            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.16.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
         }
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.rgb(12, 13, 25)) }
         listOf("PEDAL", "AMP", "EFEITOS", "CATÁLOGO", "IR CAB", "PRESETS").forEach { raw ->
