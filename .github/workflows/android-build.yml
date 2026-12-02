@@ -9,7 +9,7 @@ on:
 
 concurrency:
   group: freak-mobile-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-debug-apk:
