@@ -362,43 +362,68 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Nesta versão, a pesquisa abre referências online; a análise por IA será integrada na próxima etapa.", Toast.LENGTH_LONG).show()
     }
 
+    private fun captureCurrentSnapshot(): String {
+        val defaults = mapOf(
+            "type" to 3, "gain" to 3, "tone" to 8, "reverb" to 5,
+            "feedback" to 35, "volume" to 80, "time" to 16,
+            "mix" to 0, "modulation" to 8, "cabinet" to 1
+        )
+        val params = listOf("type", "gain", "tone", "reverb", "feedback", "volume", "time", "mix", "modulation", "cabinet")
+        val values = params.map { key -> prefs.getInt("live." + key, defaults[key] ?: 0) }
+        val sections = listOf("irSection", "delaySection", "toneSection").map { if (prefs.getBoolean(it, true)) 1 else 0 }
+        return (values + sections).joinToString(",")
+    }
+
+    private fun applySnapshot(raw: String): Boolean {
+        val values = raw.split(",").mapNotNull { it.toIntOrNull() }
+        if (values.size != 13) return false
+        val limits = listOf(8, 7, 15, 15, 127, 127, 31, 118, 15, 8)
+        val params = listOf("type", "gain", "tone", "reverb", "feedback", "volume", "time", "mix", "modulation", "cabinet")
+        val edit = prefs.edit()
+        params.forEachIndexed { index, key -> edit.putInt("live." + key, values[index].coerceIn(0, limits[index])) }
+        listOf("irSection", "delaySection", "toneSection").forEachIndexed { index, key -> edit.putBoolean(key, values[10 + index] != 0) }
+        edit.apply()
+        return true
+    }
+
     private fun showPresetLibraryDialog() {
         val custom = prefs.getStringSet("custom_presets", emptySet())?.toList()?.sorted() ?: emptyList()
-        val names = listOf("Clean Glass", "Blues Drive", "Classic Rock") + custom
-        AlertDialog.Builder(this).setTitle("Biblioteca de timbres")
+        val factory = listOf("Clean Glass", "Blues Drive", "Classic Rock")
+        val names = factory + custom
+        AlertDialog.Builder(this).setTitle("BIBLIOTECA DE TIMBRES • " + names.size)
             .setItems(names.toTypedArray()) { _, which ->
                 val name = names[which]
-                if (which < 3) applyPreset(name)
-                else {
+                if (name in factory) {
+                    applyPreset(name)
+                } else {
                     val saved = prefs.getString("custom." + name, null)
-                    if (saved == null) Toast.makeText(this, "Preset sem dados salvos.", Toast.LENGTH_SHORT).show()
-                    else {
-                        val pair = saved.split(":")
-                        val values = if (pair.size == 2) pair[1].split(",") else emptyList()
-                        if (pair.size == 2 && pair[0] == selectedEffect && values.size == 3) {
-                            prefs.edit().putInt(selectedEffect + ".GAIN", values[0].toIntOrNull() ?: 50)
-                                .putInt(selectedEffect + ".TONE", values[1].toIntOrNull() ?: 50)
-                                .putInt(selectedEffect + ".LEVEL", values[2].toIntOrNull() ?: 70)
-                                .putString("selected_preset", name).apply()
-                            selectedPreset = name
-                            Toast.makeText(this, "Timbre carregado no editor local.", Toast.LENGTH_SHORT).show()
-                            buildInterface()
-                        } else Toast.makeText(this, "Este preset foi salvo para " + pair[0] + ". Selecione esse efeito para carregá-lo.", Toast.LENGTH_LONG).show()
+                    if (saved != null && applySnapshot(saved)) {
+                        selectedPreset = name
+                        prefs.edit().putString("selected_preset", name).apply()
+                        Toast.makeText(this, "Timbre completo carregado: " + name, Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, "Este timbre antigo precisa ser recriado para incluir todos os blocos.", Toast.LENGTH_LONG).show()
                     }
                 }
-            }.setPositiveButton("Criar timbre") { _, _ ->
+                openSection("PRESETS")
+            }
+            .setPositiveButton("CRIAR TIMBRE") { _, _ ->
                 val input = EditText(this).apply { hint = "Nome do timbre" }
-                AlertDialog.Builder(this).setTitle("Salvar configuração atual").setView(input)
-                    .setNegativeButton("Cancelar", null).setPositiveButton("Salvar") { _, _ ->
+                AlertDialog.Builder(this).setTitle("SALVAR TIMBRE COMPLETO").setView(input)
+                    .setNegativeButton("CANCELAR", null).setPositiveButton("SALVAR") { _, _ ->
                         val name = input.text.toString().trim()
                         if (name.isNotBlank()) {
                             val set = prefs.getStringSet("custom_presets", emptySet())?.toMutableSet() ?: mutableSetOf()
-                            set.add(name); prefs.edit().putStringSet("custom_presets", set)
-                                .putString("custom.$name", selectedEffect + ":" + prefs.getInt(selectedEffect + ".GAIN", 50) + "," + prefs.getInt(selectedEffect + ".TONE", 50) + "," + prefs.getInt(selectedEffect + ".LEVEL", 70)).apply()
-                            Toast.makeText(this, "Timbre salvo neste celular.", Toast.LENGTH_SHORT).show()
+                            set.add(name)
+                            prefs.edit().putStringSet("custom_presets", set)
+                                .putString("custom." + name, captureCurrentSnapshot())
+                                .putString("selected_preset", name).apply()
+                            selectedPreset = name
+                            Toast.makeText(this, "Timbre completo salvo: " + name, Toast.LENGTH_SHORT).show()
+                            openSection("PRESETS")
                         }
                     }.show()
-            }.setNegativeButton("Fechar", null).show()
+            }.setNegativeButton("FECHAR", null).show()
     }
 
     private fun showAboutDialog() {
