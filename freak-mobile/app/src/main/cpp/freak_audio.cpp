@@ -116,8 +116,8 @@ public:
         std::snprintf(report, sizeof(report),
             "USB AUDIO ATIVO • IN %d • OUT %d • %d Hz • mono float • %s/%s",
             inputId, outputId, sampleRate,
-            oboe::convertToText(inputStream_->getSharingMode()),
-            oboe::convertToText(outputStream_->getSharingMode()));
+            inputStream_->getSharingMode() == oboe::SharingMode::Exclusive ? "exclusive" : "shared",
+            outputStream_->getSharingMode() == oboe::SharingMode::Exclusive ? "exclusive" : "shared");
         return report;
     }
     void stop() {
