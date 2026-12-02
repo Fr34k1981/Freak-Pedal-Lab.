@@ -92,7 +92,7 @@ class MainActivity : Activity() {
         unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
         unicornBadge.addView(label("MAGIC", 8f, cyan, true))
         header.addView(unicornBadge)
-        header.addView(label("MOBILE 0.7.0", 10f, purple, true))
+        header.addView(label("MOBILE 0.7.1", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("PEDAL", "TIMBRES", "FREAK IA", "USB", "AJUSTES").forEach { item ->
@@ -259,7 +259,7 @@ class MainActivity : Activity() {
             "TIMBRES" -> { listOf("Clean Glass", "Blues Drive", "Classic Rock").forEach { p -> page.addView(action("CARREGAR • " + p) { applyPreset(p); openSection("TIMBRES") }, LinearLayout.LayoutParams(-1, dp(48))) }; page.addView(action("BIBLIOTECA COMPLETA / TIMBRES PERSONALIZADOS") { showPresetLibraryDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
             "FREAK IA" -> page.addView(action("ABRIR CONSTRUTOR DE TIMBRES") { showToneAiDialog() }, LinearLayout.LayoutParams(-1, dp(48)))
             "USB" -> { usbStatus = label("USB", 16f, Color.YELLOW, true); page.addView(usbStatus); output = label("Relatório USB", 12f, muted); output.setTextIsSelectable(true); page.addView(output); page.addView(action("EXAMINAR DISPOSITIVO") { scanDevices() }, LinearLayout.LayoutParams(-1, dp(48))); page.addView(action("LER DESCRITORES • SOMENTE LEITURA") { inspectDescriptors() }, LinearLayout.LayoutParams(-1, dp(48))); scanDevices() }
-            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.7.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
+            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.7.1", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
         }
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.rgb(12, 13, 25)) }
         listOf("PEDAL", "TIMBRES", "FREAK IA", "USB", "AJUSTES").forEach { dest -> nav.addView(label(dest, 9f, if (dest == name) cyan else muted, true).apply { setPadding(dp(2), dp(15), dp(2), dp(15)); setOnClickListener { openSection(dest) } }, LinearLayout.LayoutParams(0, -2, 1f)) }
@@ -395,7 +395,7 @@ class MainActivity : Activity() {
     }
 
     private fun showAboutDialog() {
-        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.6.0")
+        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.7.1")
             .setMessage("Editor local, presets demonstrativos e pesquisa assistida de referências.\n\nA pesquisa online ainda não é uma IA que analisa e converte timbres automaticamente. MIDI/SysEx e gravação na pedaleira continuam desativados até validação técnica.")
             .setPositiveButton("Entendi", null).show()
     }
