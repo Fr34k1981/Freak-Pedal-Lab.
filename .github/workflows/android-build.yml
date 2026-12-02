@@ -7,6 +7,10 @@ on:
       - "freak-mobile/**"
       - ".github/workflows/android-build.yml"
 
+concurrency:
+  group: freak-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
