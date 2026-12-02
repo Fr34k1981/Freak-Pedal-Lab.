@@ -328,7 +328,7 @@ public:
         auto* output = static_cast<float*>(audioData);
         const int32_t channels = stream->getChannelCount();
         if (channels < 1 || channels > 8) {
-            std::fill_n(output, static_cast<size_t>(frames) * 2u, 0.0f);
+            std::fill_n(output, static_cast<size_t>(frames) * static_cast<size_t>(std::max(channels, 1)), 0.0f);
             active_.store(false, std::memory_order_release);
             return oboe::DataCallbackResult::Stop;
         }
