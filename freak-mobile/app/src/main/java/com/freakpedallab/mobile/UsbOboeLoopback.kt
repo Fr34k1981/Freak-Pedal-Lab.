@@ -15,27 +15,6 @@ internal object UsbOboeLoopback {
     private fun isUsbSink(device: AudioDeviceInfo) = device.isSink &&
         device.type in setOf(AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_ACCESSORY)
 
-    private fun effectId(name: String): Int = when (name) {
-        "Overdrive" -> 1
-        "Distorção" -> 2
-        "Fuzz" -> 3
-        "Boost" -> 4
-        "Chorus" -> 5
-        "Flanger" -> 6
-        "Phaser" -> 7
-        "Tremolo" -> 8
-        "Vibrato" -> 9
-        "Delay" -> 10
-        "Reverb" -> 11
-        "Compressor" -> 12
-        "Wah-wah" -> 13
-        "Equalizador (EQ)" -> 14
-        "Noise Gate / Suppressor" -> 15
-        "Oitavador / Pitch Shifter" -> 16
-        "Looper" -> 17
-        "Afinador (Tuner)" -> 18
-        else -> 0
-    }
 
     fun configure(context: Context): String {
         if (!NativeAudioBridge.available) return "ERRO: backend Oboe indisponível."
@@ -46,11 +25,11 @@ internal object UsbOboeLoopback {
         val catalog = PedalEffectsCatalog.groups.flatMap { it.effects }.associateBy { it.name }
         val nodes = requested.mapNotNull { name ->
             val effect = catalog[name] ?: return@mapNotNull null
-            val id = effectId(name)
+            val id = NativePedalMapping.effectId(name)
             if (id == 0) null else effect
         }
         if (nodes.size > 18) return "ERRO: a cadeia excede 18 pedais."
-        val ids = nodes.map { effectId(it.name) }.toIntArray()
+        val ids = nodes.map { NativePedalMapping.effectId(it.name) }.toIntArray()
         val values = FloatArray(nodes.size * 4) { 50f }
         val enabled = BooleanArray(nodes.size)
         nodes.forEachIndexed { nodeIndex, effect ->
