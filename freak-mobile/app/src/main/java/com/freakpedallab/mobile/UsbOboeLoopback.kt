@@ -55,32 +55,21 @@ internal object UsbOboeLoopback {
         if (inputs.isEmpty()) return "ENTRADA USB AUDIO NÃO DISPONÍVEL\nO Android não expôs uma fonte USB. Nenhum microfone interno será usado."
         if (outputs.isEmpty()) return "SAÍDA USB AUDIO NÃO DISPONÍVEL\nO Android não expôs um destino USB. Nenhum alto-falante interno será usado."
 
-        val matchingPair = inputs.asSequence().flatMap { input ->
-            outputs.asSequence().map { output -> input to output }
-        }.firstOrNull { (input, output) ->
-            input.productName.toString().equals(output.productName.toString(), ignoreCase = true)
-        }
-        val pair = matchingPair ?: if (inputs.size == 1 && outputs.size == 1) {
-            inputs.first() to outputs.first()
-        } else {
-            return "NÃO FOI POSSÍVEL ASSOCIAR ENTRADA E SAÍDA USB COM SEGURANÇA.\n" +
+        val policyInputs = inputs.map { UsbAudioRoutePolicy.Endpoint(it.id, it.productName.toString(), it.sampleRates.toList()) }
+        val policyOutputs = outputs.map { UsbAudioRoutePolicy.Endpoint(it.id, it.productName.toString(), it.sampleRates.toList()) }
+        val pairing = UsbAudioRoutePolicy.pair(policyInputs, policyOutputs)
+            ?: return "NÃO FOI POSSÍVEL ASSOCIAR ENTRADA E SAÍDA USB COM SEGURANÇA.\\n" +
                 "Entradas: " + inputs.joinToString { "${it.productName} (ID ${it.id})" } +
-                "\nSaídas: " + outputs.joinToString { "${it.productName} (ID ${it.id})" }
-        }
+                "\\nSaídas: " + outputs.joinToString { "${it.productName} (ID ${it.id})" }
 
-        val (input, output) = pair
-        val commonRates = input.sampleRates.toSet().intersect(output.sampleRates.toSet())
-        val rate = when {
-            48_000 in commonRates -> 48_000
-            44_100 in commonRates -> 44_100
-            commonRates.isNotEmpty() -> commonRates.sorted().first()
-            else -> 48_000
-        }
+        val input = inputs.first { it.id == pairing.input.id }
+        val output = outputs.first { it.id == pairing.output.id }
+        val rate = pairing.sampleRate
         return try {
             dspReport + "\n" + NativeAudioBridge.start(input.id, output.id, rate) +
                 "\n\nEntrada: ${input.productName} (ID ${input.id})" +
                 "\nSaída: ${output.productName} (ID ${output.id})" +
-                "\n\nDSP EXTERNO: a cadeia selecionada é processada no celular antes da saída USB. Looper e afinador continuam em bypass técnico."
+                (if (pairing.usedFallbackRate) "\nAVISO: endpoints não anunciaram taxa comum; Oboe tentará conversão de formato.\n" else "") +\n                "\nDSP EXTERNO: a cadeia selecionada é processada no celular antes da saída USB. Looper e afinador continuam em bypass técnico."
         } catch (error: Exception) {
             "FALHA AO INICIAR OBOE: ${error.javaClass.simpleName} • ${error.message ?: "sem detalhes"}"
         }
