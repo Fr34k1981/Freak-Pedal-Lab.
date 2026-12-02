@@ -111,7 +111,8 @@ class MainActivity : Activity() {
             listOf("CATÁLOGO DE PEDAIS", "FREAK IA"),
             listOf("MÚSICAS", "REPERTÓRIOS"),
             listOf("FERRAMENTAS MUSICAIS", "ESTÚDIO DE IR"),
-            listOf("CENTRAL DA PEDALEIRA", "AJUDA E GUIA")
+            listOf("CENTRAL DA PEDALEIRA", "AJUDA E GUIA"),
+            listOf("SIMULADOR VISUAL", "ANALISADOR DE SINAL")
         )
         moduleRows.forEach { row ->
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -127,6 +128,8 @@ class MainActivity : Activity() {
                         "FERRAMENTAS MUSICAIS" -> showToolsDialog()
                         "ESTÚDIO DE IR" -> openSection("IR CAB")
                         "CENTRAL DA PEDALEIRA" -> { scanDevices(); showModuleDialog("CENTRAL DA PEDALEIRA", "Diagnóstico USB em modo de leitura. MIDI/SysEx permanece em investigação.") }
+                        "SIMULADOR VISUAL" -> openSection("SIMULADOR VISUAL")
+                        "ANALISADOR DE SINAL" -> showModuleDialog("ANALISADOR DE SINAL", "O simulador visual já permite comparar uma senoide de teste com a saída calculada pelo motor DSP. A análise de áudio real virá após a integração da entrada.")
                         else -> showAboutDialog()
                     }
                 }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(dp(3), dp(2), dp(3), dp(6)) })
@@ -260,6 +263,7 @@ class MainActivity : Activity() {
             "AMPLIFICADORES" -> showAmplifierPage(page)
             "EFEITOS" -> showEffectsPage(page)
             "CATÁLOGO" -> showPedalCatalogPage(page)
+            "SIMULADOR VISUAL" -> showVisualSimulatorPage(page)
             "IR CAB" -> showIrPage(page)
             "PRESETS", "TIMBRES" -> showPresetsPage(page)
             "FREAK IA" -> page.addView(action("ABRIR CONSTRUTOR DE TIMBRES") { showToneAiDialog() }, LinearLayout.LayoutParams(-1, dp(48)))
@@ -337,6 +341,55 @@ class MainActivity : Activity() {
     private fun showModuleDialog(title: String, message: String) {
         AlertDialog.Builder(this).setTitle(title).setMessage(message)
             .setPositiveButton("ENTENDI", null).show()
+    }
+
+    private fun showVisualSimulatorPage(page: LinearLayout) {
+        page.addView(label("COMPARE O SINAL ORIGINAL COM O EFEITO", 14f, cyan, true))
+        page.addView(label("Escolha um pedal e mova a intensidade. O gráfico é recalculado pelo motor DSP usando um sinal sintético de teste.", 11f, muted))
+        val effects = PedalEffectsCatalog.groups.flatMap { it.effects }.map { it.name }
+        val picker = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, effects)
+            setSelection(effects.indexOf("Overdrive").coerceAtLeast(0))
+            background = rounded(Color.rgb(22,24,39), purple, 8)
+        }
+        page.addView(label("PEDAL PARA SIMULAR", 12f, Color.WHITE, true).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, dp(5)) })
+        page.addView(picker, LinearLayout.LayoutParams(-1, dp(50)))
+        val graph = PedalVisualSimulatorView(this)
+        graph.setSimulation("Overdrive", 55)
+        page.addView(graph, LinearLayout.LayoutParams(-1, dp(250)).apply { topMargin = dp(14); bottomMargin = dp(12) })
+        val amountLabel = label("INTENSIDADE • 55%", 13f, Color.WHITE, true).apply { gravity = Gravity.START }
+        page.addView(amountLabel)
+        val amount = SeekBar(this).apply {
+            max = 100
+            progress = 55
+            progressTintList = android.content.res.ColorStateList.valueOf(purple)
+            thumbTintList = android.content.res.ColorStateList.valueOf(cyan)
+        }
+        page.addView(amount)
+        val explanation = label("A linha azul representa a entrada. A linha roxa representa a saída calculada pelo DSP.", 11f, muted)
+        page.addView(explanation)
+        fun update() {
+            val effect = picker.selectedItem?.toString() ?: "Overdrive"
+            amountLabel.text = "INTENSIDADE • " + amount.progress + "%"
+            graph.setSimulation(effect, amount.progress)
+            explanation.text = when (effect) {
+                "Afinador (Tuner)" -> "O afinador é uma ferramenta de análise; nesta demonstração, o sinal permanece sem alteração."
+                "Looper" -> "Demonstração de gravação e reprodução de um pequeno trecho sintético. Não grava sua guitarra."
+                "Oitavador / Pitch Shifter" -> "Protótipo visual de oitava por retificação; ainda não é um pitch shifter de qualidade final."
+                else -> "Azul: sinal de entrada sintético • Roxo: sinal após o algoritmo DSP de " + effect + "."
+            }
+        }
+        picker.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+            override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) { update() }
+        }
+        amount.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) { update() }
+            override fun onStartTrackingTouch(bar: SeekBar?) {}
+            override fun onStopTrackingTouch(bar: SeekBar?) {}
+        })
+        page.addView(action("RESTAURAR EXEMPLO") { picker.setSelection(effects.indexOf("Overdrive")); amount.progress = 55; update() }, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(12) })
+        page.addView(label("IMPORTANTE: é uma simulação visual offline. Ainda não recebe guitarra nem produz áudio audível. O gráfico ajuda a entender o comportamento do efeito; o resultado sonoro depende da futura integração de áudio.", 10f, Color.rgb(255,190,55)).apply { setPadding(0, dp(12), 0, dp(8)) })
     }
 
     private fun showToolsDialog() {
