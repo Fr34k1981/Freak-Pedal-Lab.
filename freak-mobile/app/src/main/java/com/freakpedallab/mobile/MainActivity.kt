@@ -330,17 +330,17 @@ class MainActivity : Activity() {
     }
 
     private fun showToolsDialog() {
-        val options = arrayOf("Afinador", "Metrônomo", "Tap Tempo", "Analisador de sinal")
+        val options = arrayOf("Afinador nativo Cube Baby", "Bluetooth de áudio", "Metrônomo", "Tap Tempo", "Analisador de sinal")
+        val details = arrayOf(
+            "O afinador já existe na própria pedaleira: mantenha os footswitches B + C pressionados por aproximadamente 2 segundos para entrar ou sair do modo TUNER. Use os LEDs/knobs como indicação de afinação.",
+            "Para ativar ou desativar o Bluetooth de áudio, mantenha A + B pressionados por aproximadamente 2 segundos. Bluetooth é áudio sem fio; não é o canal de edição dos parâmetros.",
+            "O metrônomo integrado ao Freak será uma ferramenta independente, sem alterar o preset da pedaleira.",
+            "O Tap Tempo permitirá calcular o andamento e preparar o valor TIME do delay no editor.",
+            "O analisador dependerá da captura do sinal de áudio. Não confundir o áudio Bluetooth com comunicação USB-MIDI."
+        )
         AlertDialog.Builder(this).setTitle("FERRAMENTAS MUSICAIS")
-            .setItems(options) { _, which ->
-                val details = arrayOf(
-                    "O afinador será desenvolvido com acesso ao sinal de áudio da guitarra.",
-                    "O metrônomo será incorporado como ferramenta independente.",
-                    "O Tap Tempo calculará o andamento a partir das batidas.",
-                    "O analisador dependerá da captura e análise do sinal de áudio."
-                )
-                showModuleDialog(options[which].uppercase(), details[which])
-            }.setNegativeButton("FECHAR", null).show()
+            .setItems(options) { _, which -> showModuleDialog(options[which].uppercase(), details[which]) }
+            .setNegativeButton("FECHAR", null).show()
     }
     private fun showToneAiDialog() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
