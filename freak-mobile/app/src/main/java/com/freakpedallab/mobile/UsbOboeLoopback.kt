@@ -33,10 +33,13 @@ internal object UsbOboeLoopback {
         val values = FloatArray(nodes.size * 4) { 50f }
         val enabled = BooleanArray(nodes.size)
         nodes.forEachIndexed { nodeIndex, effect ->
-            for (parameter in 0 until minOf(4, effect.controls.size)) {
-                values[nodeIndex * 4 + parameter] = prefs.getInt(
-                    "virtual_param_${effect.name}_${parameter}", 50
-                ).coerceIn(0, 100).toFloat()
+            effect.controls.forEachIndexed { controlIndex, controlName ->
+                val slot = NativePedalMapping.parameterSlot(effect.name, controlName) ?: return@forEachIndexed
+                if (slot in 0..3) {
+                    values[nodeIndex * 4 + slot] = prefs.getInt(
+                        "virtual_param_${effect.name}_${controlIndex}", 50
+                    ).coerceIn(0, 100).toFloat()
+                }
             }
             enabled[nodeIndex] = prefs.getBoolean("pedal_on_${effect.name}", true)
         }
