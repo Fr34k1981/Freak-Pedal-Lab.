@@ -394,67 +394,80 @@ class MainActivity : Activity() {
 
     private fun showEffectPanel() {
         effectPanel.removeAllViews()
-        effectPanel.addView(label("MESA DE EFEITOS • CADEIA COMPLETA", 17f, Color.WHITE, true))
-        effectPanel.addView(label("Ative vários módulos e combine os efeitos. Ajustes salvos somente neste celular.", 10f, muted))
-        effectPanel.addView(label("CONTROLES LOCAIS • NÃO ENVIADOS À CUBE BABY", 9f, Color.rgb(255,190,55), true))
+        effectPanel.addView(label("MESA DE EFEITOS • CUBE BABY", 18f, Color.WHITE, true))
+        effectPanel.addView(label("Todos os módulos em uma única tela. Ajuste cada controle e combine os blocos.", 10f, muted))
+        effectPanel.addView(label("SIMULAÇÃO LOCAL • NENHUM PARÂMETRO É ENVIADO À PEDALEIRA", 9f, Color.rgb(255,190,55), true))
 
-        val defaultOrder = "COMP,DRIVE,AMP,MOD,DELAY,REVERB"
-        val allowed = listOf("COMP", "DRIVE", "AMP", "MOD", "DELAY", "REVERB")
-        val order = (prefs.getString("effect_order", defaultOrder) ?: defaultOrder)
-            .split(",").filter { it in allowed }.distinct().let { if (it.size == allowed.size) it else allowed }
-        val titles = mapOf("COMP" to "COMPRESSOR", "DRIVE" to "OVERDRIVE / DISTORÇÃO", "AMP" to "AMPLIFICADOR", "MOD" to "MODULAÇÃO", "DELAY" to "DELAY", "REVERB" to "REVERB")
-        val colors = mapOf("COMP" to Color.LTGRAY, "DRIVE" to Color.rgb(255,155,45), "AMP" to cyan, "MOD" to purple, "DELAY" to Color.rgb(55,220,115), "REVERB" to Color.rgb(30,190,220))
-        for ((index, effect) in order.withIndex()) {
-            val tint = colors[effect] ?: cyan
-            val module = LinearLayout(this).apply {
+        val driveColor = Color.rgb(255,155,45)
+        val modColor = purple
+        val spaceColor = cyan
+        val outputColor = Color.rgb(55,220,115)
+
+        fun addGroup(title: String, description: String, key: String?, tint: Int, controls: () -> Unit) {
+            val group = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(10), dp(9), dp(10), dp(8))
+                setPadding(dp(11), dp(10), dp(11), dp(9))
                 background = rounded(Color.rgb(15,17,30), tint, 12)
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) }
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }
             }
             val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            val title = label((index + 1).toString() + ".  " + (titles[effect] ?: effect), 14f, tint, true)
-            title.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            title.setOnClickListener {
-                selectedEffect = effect
-                prefs.edit().putString("selected_effect", effect).apply()
-                Toast.makeText(this, "$effect selecionado para edição e presets.", Toast.LENGTH_SHORT).show()
-            }
-            heading.addView(title, LinearLayout.LayoutParams(0, dp(40), 1f))
-            val enabled = CheckBox(this).apply {
-                text = "ATIVO"
-                textSize = 10f
-                setTextColor(Color.WHITE)
-                buttonTintList = android.content.res.ColorStateList.valueOf(tint)
-                isChecked = prefs.getBoolean("$effect.enabled", true)
-                setOnCheckedChangeListener { _, checked ->
-                    prefs.edit().putBoolean("$effect.enabled", checked).apply()
+            val titleView = label(title, 14f, tint, true).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }
+            heading.addView(titleView, LinearLayout.LayoutParams(0, dp(34), 1f))
+            if (key != null) {
+                val enabled = CheckBox(this).apply {
+                    text = "ATIVO"; textSize = 10f; setTextColor(Color.WHITE)
+                    buttonTintList = android.content.res.ColorStateList.valueOf(tint)
+                    isChecked = prefs.getBoolean(key, true)
+                    setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
                 }
+                heading.addView(enabled)
             }
-            heading.addView(enabled)
-            module.addView(heading)
-            addControl(module, effect, "GAIN", 50, tint)
-            addControl(module, effect, "TONE", 50, tint)
-            addControl(module, effect, "LEVEL", 70, tint)
-            effectPanel.addView(module)
+            group.addView(heading)
+            group.addView(label(description, 10f, muted).apply { gravity = Gravity.START })
+            controls()
+            effectPanel.addView(group)
+            currentGroup = group
         }
+
+        var currentGroup: LinearLayout = effectPanel
+        addGroup("01 • PREAMP / DRIVE", "TYPE seleciona um dos 9 modelos. GAIN e TONE moldam o pré-amplificador.", "toneSection", driveColor) {
+            addControl(currentGroup, "type", "TYPE", 8, 3, driveColor)
+            addControl(currentGroup, "gain", "GAIN", 7, 3, driveColor)
+            addControl(currentGroup, "tone", "TONE", 15, 8, driveColor)
+        }
+        addGroup("02 • MODULAÇÃO + DELAY", "MOD: chorus nas posições baixas, desligado no centro e phaser nas altas. MIX, FB e TIME controlam o delay.", "delaySection", modColor) {
+            addControl(currentGroup, "modulation", "MOD", 15, 8, modColor)
+            addControl(currentGroup, "time", "TIME", 31, 16, modColor)
+            addControl(currentGroup, "feedback", "FB • REPETIÇÕES", 127, 35, modColor)
+            addControl(currentGroup, "mix", "MIX • DELAY", 118, 0, modColor)
+        }
+        addGroup("03 • REVERB + IR CAB", "Ambiência e simulação de gabinete, agrupadas no bloco A da pedaleira.", "irSection", spaceColor) {
+            addControl(currentGroup, "reverb", "REVERB", 15, 5, spaceColor)
+            addControl(currentGroup, "cabinet", "IR CAB • 0 DESLIGADO / 1–8 GABINETES", 8, 1, spaceColor)
+        }
+        addGroup("04 • SAÍDA MASTER", "Volume geral do preset. Ajuste com cuidado para evitar saltos de volume.", null, outputColor) {
+            addControl(currentGroup, "volume", "VOLUME", 127, 80, outputColor)
+        }
+        effectPanel.addView(label("REFERÊNCIA DE OPERAÇÃO: A = REVERB / IR • B = MOD / DELAY • C = PREAMP", 9f, muted, true).apply {
+            setPadding(0, dp(12), 0, dp(2))
+        })
     }
 
-    private fun addControl(container: LinearLayout, effect: String, name: String, initial: Int, tint: Int) {
-        val stored = prefs.getInt("$effect.$name", initial)
-        val value = label(name + "   " + stored + "%", 11f, Color.WHITE, true).apply {
+    private fun addControl(container: LinearLayout, parameter: String, title: String, maximum: Int, initial: Int, tint: Int) {
+        val stored = prefs.getInt("live.$parameter", initial).coerceIn(0, maximum)
+        val value = label(title + "   " + stored + " / " + maximum, 11f, Color.WHITE, true).apply {
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
         }
         container.addView(value)
         val seek = SeekBar(this).apply {
-            max = 100
+            max = maximum
             progress = stored
             progressTintList = android.content.res.ColorStateList.valueOf(tint)
             thumbTintList = android.content.res.ColorStateList.valueOf(tint)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    value.text = name + "   " + progress + "%"
-                    if (fromUser) prefs.edit().putInt("$effect.$name", progress).apply()
+                    value.text = title + "   " + progress + " / " + maximum
+                    if (fromUser) prefs.edit().putInt("live.$parameter", progress).apply()
                 }
                 override fun onStartTrackingTouch(bar: SeekBar?) {}
                 override fun onStopTrackingTouch(bar: SeekBar?) {}
