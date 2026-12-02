@@ -92,7 +92,7 @@ class MainActivity : Activity() {
         unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
         unicornBadge.addView(label("MAGIC", 8f, cyan, true))
         header.addView(unicornBadge)
-        header.addView(label("MOBILE 0.6.1", 10f, purple, true))
+        header.addView(label("MOBILE 0.7.0", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("PEDAL", "TIMBRES", "FREAK IA", "USB", "AJUSTES").forEach { item ->
@@ -103,6 +103,7 @@ class MainActivity : Activity() {
                     "TIMBRES" -> openSection("TIMBRES")
                     "USB" -> openSection("USB")
                     "AJUSTES" -> openSection("AJUSTES")
+                    "PEDAL" -> openSection("PEDAL")
                 } }
             }
             quickMenu.addView(b, LinearLayout.LayoutParams(0, dp(42), 1f).apply { setMargins(dp(2), 0, dp(2), dp(8)) })
@@ -240,6 +241,7 @@ class MainActivity : Activity() {
             nav.addView(label(name, 11f, if (i == 0) purple else muted, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(5), dp(3), dp(5), dp(3))
+                setOnClickListener { openSection(listOf("PEDAL", "TIMBRES", "USB", "AJUSTES")[i]) }
             }, LinearLayout.LayoutParams(0, -2, 1f))
         }
         root.addView(nav)
