@@ -1,0 +1,62 @@
+package com.freakpedallab.mobile
+
+import android.content.Context
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+
+/**
+ * Seleciona somente endpoints USB Audio reais apresentados pelo Android.
+ * O loopback nativo nunca faz fallback para microfone ou alto-falante internos.
+ */
+internal object UsbOboeLoopback {
+    private fun isUsbSource(device: AudioDeviceInfo) = device.isSource &&
+        device.type in setOf(AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_ACCESSORY)
+
+    private fun isUsbSink(device: AudioDeviceInfo) = device.isSink &&
+        device.type in setOf(AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_ACCESSORY)
+
+    fun start(context: Context): String {
+        if (!NativeAudioBridge.available) return "BACKEND NATIVO INDISPONÍVEL\nA biblioteca Oboe não foi carregada."
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val inputs = audio.getDevices(AudioManager.GET_DEVICES_INPUTS).filter(::isUsbSource)
+        val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter(::isUsbSink)
+        if (inputs.isEmpty()) return "ENTRADA USB AUDIO NÃO DISPONÍVEL\nO Android não expôs uma fonte USB. Nenhum microfone interno será usado."
+        if (outputs.isEmpty()) return "SAÍDA USB AUDIO NÃO DISPONÍVEL\nO Android não expôs um destino USB. Nenhum alto-falante interno será usado."
+
+        val pair = inputs.asSequence().flatMap { input ->
+            outputs.asSequence().map { output -> input to output }
+        }.firstOrNull { (input, output) ->
+            input.productName.toString().equals(output.productName.toString(), ignoreCase = true)
+        } ?: (inputs.first() to outputs.first())
+
+        val (input, output) = pair
+        val commonRates = input.sampleRates.toSet().intersect(output.sampleRates.toSet())
+        val rate = when {
+            48_000 in commonRates -> 48_000
+            44_100 in commonRates -> 44_100
+            commonRates.isNotEmpty() -> commonRates.sorted().first()
+            else -> 48_000
+        }
+        return try {
+            NativeAudioBridge.start(input.id, output.id, rate) +
+                "\n\nEntrada: ${input.productName} (ID ${input.id})" +
+                "\nSaída: ${output.productName} (ID ${output.id})" +
+                "\n\nPASSAGEM DIRETA: ainda sem efeitos DSP. Use apenas para validar o caminho físico USB."
+        } catch (error: Exception) {
+            "FALHA AO INICIAR OBOE: ${error.javaClass.simpleName} • ${error.message ?: "sem detalhes"}"
+        }
+    }
+
+    fun stop(): String = try {
+        NativeAudioBridge.stop()
+        "LOOPBACK USB PARADO. Streams fechados."
+    } catch (error: Exception) {
+        "FALHA AO PARAR: ${error.javaClass.simpleName} • ${error.message ?: "sem detalhes"}"
+    }
+
+    fun stats(): String = try {
+        NativeAudioBridge.stats()
+    } catch (error: Exception) {
+        "ESTATÍSTICAS INDISPONÍVEIS: ${error.javaClass.simpleName}"
+    }
+}
