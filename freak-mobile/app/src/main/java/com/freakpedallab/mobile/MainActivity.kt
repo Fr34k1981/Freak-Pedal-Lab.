@@ -307,10 +307,26 @@ class MainActivity : Activity() {
                     output.text = "Preparando teste de saída USB..."
                     UsbAudioActiveTest.playTone(this) { result -> runOnUiThread { output.text = result } }
                 }, LinearLayout.LayoutParams(-1, dp(48)))
-                page.addView(label("O tom de teste é 440 Hz, baixo e dura 0,5 segundo. Latência de ida e volta ainda não é medida. Nenhum preset, IR ou firmware é alterado.", 10f, Color.rgb(255,190,55)))
+                page.addView(section("OBoe • PASSAGEM DIRETA USB"))
+                page.addView(action("INICIAR LOOPBACK USB • SEM EFEITOS") {
+                    if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        output.text = "Abrindo entrada e saída USB nativas..."
+                        output.text = UsbOboeLoopback.start(this)
+                    } else {
+                        requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 4102)
+                        output.text = "Autorize a captura de áudio e toque novamente em INICIAR LOOPBACK USB."
+                    }
+                }, LinearLayout.LayoutParams(-1, dp(48)))
+                page.addView(action("ESTATÍSTICAS DO LOOPBACK") {
+                    output.text = UsbOboeLoopback.stats()
+                }, LinearLayout.LayoutParams(-1, dp(48)))
+                page.addView(action("PARAR LOOPBACK USB") {
+                    output.text = UsbOboeLoopback.stop()
+                }, LinearLayout.LayoutParams(-1, dp(48)))
+                page.addView(label("O loopback envia o áudio capturado na entrada USB diretamente à saída USB, sem efeitos. Não usa o microfone nem o alto-falante internos como fallback. Ainda não comprova latência adequada para tocar guitarra.", 10f, Color.rgb(255,190,55)))
                 scanDevices()
             }
-            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.17.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
+            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.20.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
         }
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.rgb(12, 13, 25)) }
         listOf("PEDAL", "AMP", "EFEITOS", "CATÁLOGO", "IR CAB", "PRESETS").forEach { raw ->
