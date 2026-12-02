@@ -92,7 +92,7 @@ class MainActivity : Activity() {
         unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
         unicornBadge.addView(label("MAGIC", 8f, cyan, true))
         header.addView(unicornBadge)
-        header.addView(label("MOBILE 0.7.1", 10f, purple, true))
+        header.addView(label("MOBILE 0.8.0", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("PEDAL", "AMPLIFICADORES", "EFEITOS", "IR CAB", "PRESETS").forEach { item ->
@@ -402,9 +402,21 @@ class MainActivity : Activity() {
     }
 
     private fun showAboutDialog() {
-        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.7.1")
+        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.8.0")
             .setMessage("Editor local, presets demonstrativos e pesquisa assistida de referências.\n\nA pesquisa online ainda não é uma IA que analisa e converte timbres automaticamente. MIDI/SysEx e gravação na pedaleira continuam desativados até validação técnica.")
             .setPositiveButton("Entendi", null).show()
+    }
+
+    private fun addSectionToggle(container: LinearLayout, key: String, title: String, tint: Int) {
+        val toggle = CheckBox(this).apply {
+            text = title
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            buttonTintList = android.content.res.ColorStateList.valueOf(tint)
+            isChecked = prefs.getBoolean(key, true)
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
+        }
+        container.addView(toggle)
     }
 
     private fun showAmplifierPage(page: LinearLayout) {
@@ -422,6 +434,7 @@ class MainActivity : Activity() {
             }
         }
         val controls = card(); page.addView(controls)
+        addSectionToggle(controls, "toneSection", "ATIVAR BLOCO AMP / TONE", Color.rgb(255,155,45))
         addControl(controls, "gain", "GAIN", CubeBabyCatalog.GAIN_MAX, 3, Color.rgb(255,155,45))
         addControl(controls, "tone", "TONE", CubeBabyCatalog.TONE_MAX, 8, Color.rgb(255,155,45))
     }
@@ -430,6 +443,7 @@ class MainActivity : Activity() {
         page.addView(label("EFEITOS NATIVOS DA CUBE BABY", 16f, Color.WHITE, true))
         page.addView(label("Chorus/Phaser, Delay e Reverb. O centro do MOD desliga a modulação.", 10f, muted))
         val mod = card(); page.addView(mod)
+        addSectionToggle(mod, "delaySection", "ATIVAR BLOCO MOD / DELAY", purple)
         mod.addView(label("MODULAÇÃO • " + CubeBabyCatalog.modulationName(prefs.getInt("live.modulation", 8)), 14f, purple, true))
         addControl(mod, "modulation", "MOD • 0–6 CHORUS / 7–8 OFF / 9–15 PHASER", CubeBabyCatalog.MOD_MAX, CubeBabyCatalog.MOD_OFF, purple)
         val delay = card(); page.addView(delay); delay.addView(label("DELAY", 14f, cyan, true))
@@ -445,6 +459,8 @@ class MainActivity : Activity() {
         page.addView(label("IMPULSE RESPONSE • IR CAB", 16f, Color.WHITE, true))
         page.addView(label("Uma posição desligada e oito gabinetes de fábrica. A seleção atualiza o mesmo parâmetro da mesa PEDAL.", 10f, muted))
         val selected = prefs.getInt("live.cabinet", 1)
+        val irSwitch = card(); page.addView(irSwitch)
+        addSectionToggle(irSwitch, "irSection", "ATIVAR BLOCO IR / REVERB", cyan)
         CubeBabyCatalog.cabinets.forEach { cab ->
             val active = cab.value == selected
             page.addView(action((if (active) "●  " else "○  ") + cab.value + " • " + cab.name + " | " + cab.description) {
