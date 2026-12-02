@@ -149,7 +149,8 @@ class MainActivity : Activity() {
 
         page.addView(section("CADEIA DE EFEITOS"))
         val chain = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val names = listOf("COMP", "DRIVE", "AMP", "MOD", "DELAY", "REVERB")
+        val defaultOrder = "COMP,DRIVE,AMP,MOD,DELAY,REVERB"
+        val names = (prefs.getString("effect_order", defaultOrder) ?: defaultOrder).split(",").filter { it in listOf("COMP", "DRIVE", "AMP", "MOD", "DELAY", "REVERB") }.distinct().let { if (it.size == 6) it else defaultOrder.split(",") }
         val glyphs = listOf("◉", "●", "▦", "∿", "◷", "◇")
         val colors = listOf(Color.LTGRAY, Color.rgb(255,145,35), cyan, purple, Color.rgb(55,220,115), Color.rgb(30,190,220))
         names.forEachIndexed { index, name ->
@@ -164,6 +165,7 @@ class MainActivity : Activity() {
                     prefs.edit().putString("selected_effect", name).apply()
                     showEffectPanel()
                 }
+                setOnLongClickListener { showEffectOrderDialog(name); true }
             }
             tile.addView(label(glyphs[index], 25f, colors[index], true))
             tile.addView(label(name, 9f, Color.WHITE, true))
@@ -172,6 +174,12 @@ class MainActivity : Activity() {
             })
         }
         page.addView(chain)
+        page.addView(label("Toque em um efeito para editar. Pressione e segure para mudar sua posição.", 10f, muted).apply { setPadding(0, dp(5), 0, dp(8)) })
+        page.addView(section("CENAS A / B / C"))
+        val scenes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("A", "B", "C").forEach { scene -> scenes.addView(action("CENA " + scene) { loadScene(scene) }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(3), 0, dp(3), 0) }) }
+        page.addView(scenes)
+        page.addView(action("GUARDAR CENA ATUAL") { chooseSceneToSave() }, LinearLayout.LayoutParams(-1, dp(42)).apply { bottomMargin = dp(10) })
 
         effectPanel = card()
         page.addView(effectPanel)
@@ -198,12 +206,12 @@ class MainActivity : Activity() {
             })
         }
         page.addView(presets)
-        page.addView(action("SALVAR AJUSTES DESTE PRESET") {
+        page.addView(action("SALVAR AJUSTES DESTE TIMBRE") {
             prefs.edit().putString("selected_preset", selectedPreset).apply()
             Toast.makeText(this, "Ajustes de " + selectedPreset + " salvos neste celular", Toast.LENGTH_SHORT).show()
         }, LinearLayout.LayoutParams(-1, dp(44)).apply { bottomMargin = dp(14) })
 
-        page.addView(label("🦄  KEEP ROCKING  ✦  STAY MAGICAL  🦄", 12f, purple, true).apply { setPadding(0, dp(14), 0, dp(8)) })
+        page.addView(label("🦄  CONTINUE TOCANDO  ✦  ESPALHE A MAGIA  🦄", 12f, purple, true).apply { setPadding(0, dp(14), 0, dp(8)) })
         page.addView(section("CONEXÃO E INVESTIGAÇÃO"))
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(action("EXAMINAR USB") { scanDevices() }, LinearLayout.LayoutParams(0, dp(46), 1f))
@@ -238,6 +246,47 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    private fun showEffectOrderDialog(effect: String) {
+        val order = (prefs.getString("effect_order", "COMP,DRIVE,AMP,MOD,DELAY,REVERB") ?: "").split(",").toMutableList()
+        val position = order.indexOf(effect)
+        if (position < 0) return
+        val options = mutableListOf<String>()
+        if (position > 0) options.add("Mover uma posição para a esquerda")
+        if (position < order.lastIndex) options.add("Mover uma posição para a direita")
+        options.add("Voltar à ordem original")
+        AlertDialog.Builder(this).setTitle("POSIÇÃO DO EFEITO: " + effect).setItems(options.toTypedArray()) { _, which ->
+            when (options[which]) {
+                "Mover uma posição para a esquerda" -> { java.util.Collections.swap(order, position, position - 1); prefs.edit().putString("effect_order", order.joinToString(",")).apply(); buildInterface() }
+                "Mover uma posição para a direita" -> { java.util.Collections.swap(order, position, position + 1); prefs.edit().putString("effect_order", order.joinToString(",")).apply(); buildInterface() }
+                else -> { prefs.edit().remove("effect_order").apply(); buildInterface() }
+            }
+        }.setNegativeButton("CANCELAR", null).show()
+    }
+
+    private fun chooseSceneToSave() {
+        val scenes = arrayOf("Cena A", "Cena B", "Cena C")
+        AlertDialog.Builder(this).setTitle("GUARDAR CONFIGURAÇÃO ATUAL").setItems(scenes) { _, which -> saveScene(scenes[which].last().toString()) }.setNegativeButton("CANCELAR", null).show()
+    }
+
+    private fun saveScene(scene: String) {
+        val effects = listOf("COMP", "DRIVE", "AMP", "MOD", "DELAY", "REVERB")
+        val values = effects.flatMap { effect -> listOf("GAIN", "TONE", "LEVEL").map { key -> prefs.getInt(effect + "." + key, if (key == "LEVEL") 70 else 50) } }
+        prefs.edit().putString("scene_" + scene, values.joinToString(",")).apply()
+        Toast.makeText(this, "Cena " + scene + " guardada neste celular.", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun loadScene(scene: String) {
+        val saved = prefs.getString("scene_" + scene, null)
+        if (saved == null) { Toast.makeText(this, "A Cena " + scene + " ainda não foi guardada. Use GUARDAR CENA ATUAL.", Toast.LENGTH_LONG).show(); return }
+        val values = saved.split(",").mapNotNull { it.toIntOrNull() }
+        if (values.size != 18) { Toast.makeText(this, "Não foi possível ler esta cena.", Toast.LENGTH_SHORT).show(); return }
+        val edit = prefs.edit()
+        var index = 0
+        for (effect in listOf("COMP", "DRIVE", "AMP", "MOD", "DELAY", "REVERB")) for (key in listOf("GAIN", "TONE", "LEVEL")) edit.putInt(effect + "." + key, values[index++].coerceIn(0, 100))
+        edit.apply()
+        Toast.makeText(this, "Cena " + scene + " carregada como configuração local.", Toast.LENGTH_SHORT).show()
+        buildInterface()
+    }
     private fun showModuleDialog(title: String, message: String) {
         AlertDialog.Builder(this).setTitle(title).setMessage(message)
             .setPositiveButton("ENTENDI", null).show()
