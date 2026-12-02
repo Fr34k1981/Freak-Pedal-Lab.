@@ -312,14 +312,14 @@ class MainActivity : Activity() {
                     output.text = "Preparando teste de saída USB..."
                     UsbAudioActiveTest.playTone(this) { result -> runOnUiThread { output.text = result } }
                 }, LinearLayout.LayoutParams(-1, dp(48)))
-                page.addView(section("OBoe • PASSAGEM DIRETA USB"))
-                page.addView(action("INICIAR LOOPBACK USB • SEM EFEITOS") {
+                page.addView(section("OBoe • PROCESSAMENTO EXTERNO USB"))
+                page.addView(action("INICIAR DSP EXTERNO • CADEIA ATUAL") {
                     if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                         output.text = "Abrindo entrada e saída USB nativas..."
                         output.text = UsbOboeLoopback.start(this)
                     } else {
                         requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 4102)
-                        output.text = "Autorize a captura de áudio e toque novamente em INICIAR LOOPBACK USB."
+                        output.text = "Autorize a captura de áudio e toque novamente em INICIAR DSP EXTERNO."
                     }
                 }, LinearLayout.LayoutParams(-1, dp(48)))
                 page.addView(action("ESTATÍSTICAS DO LOOPBACK") {
@@ -328,7 +328,7 @@ class MainActivity : Activity() {
                 page.addView(action("PARAR LOOPBACK USB") {
                     output.text = UsbOboeLoopback.stop()
                 }, LinearLayout.LayoutParams(-1, dp(48)))
-                page.addView(label("O loopback envia o áudio capturado na entrada USB diretamente à saída USB, sem efeitos. Não usa o microfone nem o alto-falante internos como fallback. Ainda não comprova latência adequada para tocar guitarra.", 10f, Color.rgb(255,190,55)))
+                page.addView(label("O áudio entra pela USB, passa pela cadeia virtual selecionada no DSP nativo e retorna à saída USB. Não usa microfone nem alto-falante internos como fallback. Looper e afinador ainda ficam em bypass; latência e estabilidade precisam de teste físico.", 10f, Color.rgb(255,190,55)))
                 scanDevices()
             }
             "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.21.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
