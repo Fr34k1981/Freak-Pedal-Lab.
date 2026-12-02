@@ -138,6 +138,8 @@ private:
         builder.setDirection(oboe::Direction::Input)
             ->setDeviceId(id)->setSampleRate(rate)->setChannelCount(1)
             ->setFormat(oboe::AudioFormat::Float)
+            ->setChannelConversionAllowed(true)
+            ->setFormatConversionAllowed(true)
             ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
             ->setDataCallback(&inputCallback_);
         builder.setSharingMode(oboe::SharingMode::Exclusive);
@@ -153,6 +155,8 @@ private:
         builder.setDirection(oboe::Direction::Output)
             ->setDeviceId(id)->setSampleRate(rate)->setChannelCount(1)
             ->setFormat(oboe::AudioFormat::Float)
+            ->setChannelConversionAllowed(true)
+            ->setFormatConversionAllowed(true)
             ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
             ->setDataCallback(&outputCallback_);
         builder.setSharingMode(oboe::SharingMode::Exclusive);
