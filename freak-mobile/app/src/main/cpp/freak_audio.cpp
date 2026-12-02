@@ -28,15 +28,24 @@ public:
         overruns_.store(0, std::memory_order_relaxed);
         underruns_.store(0, std::memory_order_relaxed);
     }
-    void push(const float* src, int32_t count) {
+    void pushInterleaved(const float* src, int32_t frames, int32_t channels) {
+        if (channels < 1 || channels > 8) {
+            overruns_.fetch_add(static_cast<uint32_t>(std::max(frames, 0)), std::memory_order_relaxed);
+            return;
+        }
         auto w = write_.load(std::memory_order_relaxed);
         const auto r = read_.load(std::memory_order_acquire);
-        for (int32_t i = 0; i < count; ++i) {
+        for (int32_t frame = 0; frame < frames; ++frame) {
             if (w - r >= kCapacity) {
                 overruns_.fetch_add(1, std::memory_order_relaxed);
                 continue;
             }
-            data_[w & kMask] = src[i];
+            float mono = 0.0f;
+            for (int32_t channel = 0; channel < channels; ++channel) {
+                const float sample = src[frame * channels + channel];
+                mono += std::isfinite(sample) ? sample : 0.0f;
+            }
+            data_[w & kMask] = mono / static_cast<float>(channels);
             ++w;
         }
         write_.store(w, std::memory_order_release);
@@ -288,12 +297,12 @@ class InputCallback final : public oboe::AudioStreamDataCallback {
 public:
     InputCallback(SampleRing& ring, std::atomic<int>& peerError, std::atomic<bool>& active)
         : ring_(ring), peerError_(peerError), active_(active) {}
-    oboe::DataCallbackResult onAudioReady(oboe::AudioStream*, void* audioData, int32_t frames) override {
+    oboe::DataCallbackResult onAudioReady(oboe::AudioStream* stream, void* audioData, int32_t frames) override {
         if (peerError_.load(std::memory_order_acquire) != 0) {
             active_.store(false, std::memory_order_release);
             return oboe::DataCallbackResult::Stop;
         }
-        ring_.push(static_cast<const float*>(audioData), frames);
+        ring_.pushInterleaved(static_cast<const float*>(audioData), frames, stream->getChannelCount());
         return oboe::DataCallbackResult::Continue;
     }
 private:
@@ -317,9 +326,25 @@ public:
             return oboe::DataCallbackResult::Stop;
         }
         auto* output = static_cast<float*>(audioData);
-        ring_.pop(output, frames);
+        const int32_t channels = stream->getChannelCount();
+        if (channels < 1 || channels > 8) {
+            std::fill_n(output, static_cast<size_t>(frames) * 2u, 0.0f);
+            active_.store(false, std::memory_order_release);
+            return oboe::DataCallbackResult::Stop;
+        }
+        constexpr int32_t kChunkFrames = 256;
+        std::array<float, kChunkFrames> mono{};
         const auto begin = std::chrono::steady_clock::now();
-        dsp_.process(output, frames, stream->getSampleRate());
+        for (int32_t offset = 0; offset < frames; offset += kChunkFrames) {
+            const int32_t chunk = std::min(kChunkFrames, frames - offset);
+            ring_.pop(mono.data(), chunk);
+            dsp_.process(mono.data(), chunk, stream->getSampleRate());
+            for (int32_t frame = 0; frame < chunk; ++frame) {
+                for (int32_t channel = 0; channel < channels; ++channel) {
+                    output[(offset + frame) * channels + channel] = mono[frame];
+                }
+            }
+        }
         const auto elapsed = static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now() - begin).count());
         lastMicros_.store(elapsed, std::memory_order_relaxed);
