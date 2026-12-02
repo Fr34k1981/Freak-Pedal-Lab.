@@ -294,6 +294,12 @@ class MainActivity : Activity() {
                 page.addView(action("ROTAS DE ÁUDIO DO ANDROID") {
                     output.text = AndroidAudioRouteInspector.describe(this)
                 }, LinearLayout.LayoutParams(-1, dp(48)))
+                page.addView(section("IDENTIFICAÇÃO MIDI • SOMENTE LEITURA"))
+                page.addView(action("IDENTIFICAR CUBE BABY VIA MIDI") {
+                    output.text = "Abrindo MIDI USB e enviando somente o pedido de identificação CMD_INFO..."
+                    CubeBabyReadOnlyMidi.identify(this) { result -> runOnUiThread { output.text = result } }
+                }, LinearLayout.LayoutParams(-1, dp(48)))
+                page.addView(label("Este teste envia apenas uma consulta de identificação SysEx. Não grava preset, IR, memória ou firmware.", 10f, muted))
                 page.addView(section("TESTES ATIVOS • SEM COMANDOS DE CONFIGURAÇÃO"))
                 page.addView(action("MONITORAR MIDI IN • 5 SEGUNDOS") {
                     output.text = "Monitorando somente MIDI IN por 5 segundos. Nenhuma mensagem será enviada."
