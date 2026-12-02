@@ -35,9 +35,17 @@ internal object UsbMidiMonitor {
                         if (intf.interfaceClass != 1 || intf.interfaceSubclass != 3) continue
                         val eps = (0 until intf.endpointCount).map { intf.getEndpoint(it) }.filter {
                             it.direction == UsbConstants.USB_DIR_IN &&
-                                (it.type == UsbConstants.USB_ENDPOINT_XFER_BULK || it.type == UsbConstants.USB_ENDPOINT_XFER_INT)
+                                it.type == UsbConstants.USB_ENDPOINT_XFER_BULK
                         }
-                        if (eps.isEmpty()) continue
+                        if (eps.isEmpty()) {
+                            val hasInterruptIn = (0 until intf.endpointCount).map { intf.getEndpoint(it) }.any {
+                                it.direction == UsbConstants.USB_DIR_IN &&
+                                    it.type == UsbConstants.USB_ENDPOINT_XFER_INT
+                            }
+                            if (hasInterruptIn) report.append("\\nInterface ").append(i)
+                                .append(": endpoint MIDI IN do tipo interrupt detectado; monitoramento não iniciado porque este leitor usa bulk.")
+                            continue
+                        }
                         if (!conn.claimInterface(intf, true)) {
                             report.append("\nNão foi possível reivindicar interface MIDI ").append(i)
                             continue
@@ -115,6 +123,13 @@ internal object UsbAudioActiveTest {
                     return@Thread
                 }
                 rec.startRecording()
+                Thread.sleep(120)
+                val routedInput = rec.routedDevice
+                if (routedInput == null || routedInput.id != input.id) {
+                    try { rec.stop() } catch (_: Exception) {}
+                    callback("ROTA USB NÃO CONFIRMADA\\nO Android não confirmou a Cube Baby como entrada efetiva. Captura cancelada; o microfone interno não será usado.")
+                    return@Thread
+                }
                 val buffer = ShortArray(max(256, rate / 4))
                 val end = System.currentTimeMillis() + 3000L
                 var count = 0L
