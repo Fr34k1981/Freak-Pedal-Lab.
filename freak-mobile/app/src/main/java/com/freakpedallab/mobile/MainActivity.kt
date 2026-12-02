@@ -107,6 +107,7 @@ class MainActivity : Activity() {
         page.addView(section("ESTÚDIO • MÓDULOS"))
         val moduleRows = listOf(
             listOf("EDITOR DE PEDAL", "BIBLIOTECA DE TIMBRES"),
+            listOf("CATÁLOGO DE PEDAIS", "FREAK IA"),
             listOf("MÚSICAS", "REPERTÓRIOS"),
             listOf("FERRAMENTAS MUSICAIS", "ESTÚDIO DE IR"),
             listOf("CENTRAL DA PEDALEIRA", "AJUDA E GUIA")
@@ -117,6 +118,8 @@ class MainActivity : Activity() {
                 line.addView(action(module) {
                     when (module) {
                         "EDITOR DE PEDAL" -> openSection("PEDAL")
+                        "CATÁLOGO DE PEDAIS" -> openSection("CATÁLOGO")
+                        "FREAK IA" -> openSection("FREAK IA")
                         "BIBLIOTECA DE TIMBRES" -> openSection("PRESETS")
                         "MÚSICAS" -> showModuleDialog("MÚSICAS", "Organize músicas e associe a elas os timbres criados. O cadastro será ampliado nas próximas etapas.")
                         "REPERTÓRIOS" -> showModuleDialog("REPERTÓRIOS", "Monte listas de músicas para ensaios e apresentações. A troca automática de timbres ainda não está conectada.")
@@ -255,6 +258,7 @@ class MainActivity : Activity() {
             }
             "AMPLIFICADORES" -> showAmplifierPage(page)
             "EFEITOS" -> showEffectsPage(page)
+            "CATÁLOGO" -> showPedalCatalogPage(page)
             "IR CAB" -> showIrPage(page)
             "PRESETS", "TIMBRES" -> showPresetsPage(page)
             "FREAK IA" -> page.addView(action("ABRIR CONSTRUTOR DE TIMBRES") { showToneAiDialog() }, LinearLayout.LayoutParams(-1, dp(48)))
@@ -262,8 +266,9 @@ class MainActivity : Activity() {
             "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.8.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
         }
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.rgb(12, 13, 25)) }
-        listOf("PEDAL", "AMPLIFICADORES", "EFEITOS", "IR CAB", "PRESETS").forEach { dest ->
-            val short = if (dest == "AMPLIFICADORES") "AMP" else dest
+        listOf("PEDAL", "AMP", "EFEITOS", "CATÁLOGO", "IR CAB", "PRESETS").forEach { raw ->
+            val dest = if (raw == "AMP") "AMPLIFICADORES" else raw
+            val short = if (dest == "AMPLIFICADORES") "AMP" else if (dest == "CATÁLOGO") "CAT." else dest
             nav.addView(label(short, 8f, if (dest == name) cyan else muted, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(2), dp(15), dp(2), dp(15))
@@ -442,6 +447,50 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
         }
         container.addView(toggle)
+    }
+
+
+    private fun showPedalCatalogPage(page: LinearLayout) {
+        page.addView(label("18 EFEITOS • CATÁLOGO GERAL", 17f, Color.WHITE, true))
+        page.addView(label("Explore cada pedal, conheça sua função e veja a compatibilidade com a Cube Baby padrão. Os itens de expansão são catálogo/planejamento: ainda não processam áudio.", 10f, muted))
+        page.addView(label("NATIVO = recurso presente na Cube Baby • EXPANSÃO = exige outro motor de áudio ou hardware compatível", 9f, Color.rgb(255,190,55), true).apply { setPadding(0, dp(8), 0, dp(12)) })
+        PedalEffectsCatalog.groups.forEach { group ->
+            page.addView(label(group.name.uppercase(), 14f, cyan, true).apply { setPadding(0, dp(14), 0, dp(6)) })
+            group.effects.forEach { effect ->
+                val native = effect.support == PedalEffectsCatalog.Support.NATIVE
+                val tint = if (native) Color.rgb(55,220,115) else Color.rgb(255,174,40)
+                val box = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(12), dp(10), dp(12), dp(10))
+                    background = rounded(Color.rgb(18,20,34), tint, 12)
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
+                    setOnClickListener { showPedalEffectDetails(effect) }
+                }
+                val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                head.addView(label(effect.name, 13f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
+                head.addView(label(if (native) "NATIVO" else "EXPANSÃO", 9f, tint, true))
+                box.addView(head)
+                box.addView(label(effect.summary, 10f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(4)) })
+                box.addView(label("TOQUE PARA VER DETALHES E CONTROLES PREVISTOS  ›", 8f, tint, true).apply { gravity = Gravity.END })
+                page.addView(box)
+            }
+        }
+        page.addView(label("IMPORTANTE", 12f, Color.rgb(255,190,55), true).apply { setPadding(0, dp(12), 0, dp(4)) })
+        page.addView(label("O catálogo não altera a cadeia DSP nem envia comandos à pedaleira. Na Cube Baby, apenas Chorus, Phaser, Delay e Reverb estão identificados como efeitos nativos nesta etapa. O afinador é uma função nativa de utilidade (B + C por cerca de 2 segundos).", 10f, muted))
+    }
+
+    private fun showPedalEffectDetails(effect: PedalEffectsCatalog.Effect) {
+        val status = when (effect.support) {
+            PedalEffectsCatalog.Support.NATIVE -> "COMPATIBILIDADE: NATIVO NA CUBE BABY"
+            PedalEffectsCatalog.Support.UTILITY -> "COMPATIBILIDADE: FERRAMENTA NATIVA"
+            PedalEffectsCatalog.Support.EXPANSION -> "COMPATIBILIDADE: EXPANSÃO — NÃO EXECUTA NA CUBE BABY"
+        }
+        val controls = if (effect.controls.isEmpty()) "Controles: definidos na próxima etapa." else "CONTROLES PREVISTOS\n" + effect.controls.joinToString("\n") { "• " + it }
+        AlertDialog.Builder(this)
+            .setTitle(effect.name)
+            .setMessage(effect.summary + "\n\n" + effect.description + "\n\n" + status + "\n\n" + controls)
+            .setPositiveButton("ENTENDI", null)
+            .show()
     }
 
     private fun showAmplifierPage(page: LinearLayout) {
