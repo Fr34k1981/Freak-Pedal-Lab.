@@ -95,16 +95,10 @@ class MainActivity : Activity() {
         header.addView(label("MOBILE 0.7.1", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("PEDAL", "TIMBRES", "FREAK IA", "USB", "AJUSTES").forEach { item ->
-            val b = Button(this).apply { text = item; textSize = 8f; setTextColor(Color.WHITE); typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC);
+        listOf("PEDAL", "AMPLIFICADORES", "EFEITOS", "IR CAB", "PRESETS").forEach { item ->
+            val b = Button(this).apply { text = item; textSize = 7f; setTextColor(Color.WHITE); typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC)
                 background = rounded(Color.rgb(35,25,53), purple, 8)
-                setOnClickListener { when (item) {
-                    "FREAK IA" -> openSection("FREAK IA")
-                    "TIMBRES" -> openSection("TIMBRES")
-                    "USB" -> openSection("USB")
-                    "AJUSTES" -> openSection("AJUSTES")
-                    "PEDAL" -> openSection("PEDAL")
-                } }
+                setOnClickListener { openSection(item) }
             }
             quickMenu.addView(b, LinearLayout.LayoutParams(0, dp(42), 1f).apply { setMargins(dp(2), 0, dp(2), dp(8)) })
         }
@@ -255,14 +249,27 @@ class MainActivity : Activity() {
         page.addView(action("‹ VOLTAR AO INÍCIO") { buildInterface() }, LinearLayout.LayoutParams(-1, dp(46)))
         page.addView(label(name, 28f, purple, true).apply { setPadding(0, dp(22), 0, dp(12)) })
         when (name) {
-            "PEDAL" -> { effectPanel = card(); page.addView(effectPanel); showEffectPanel(); page.addView(label("A cadeia de sinal é fixa no hardware. Os grupos A, B e C refletem os blocos reais da Cube Baby.", 10f, muted)); listOf("A", "B", "C").forEach { s -> page.addView(action("CARREGAR CENA " + s) { loadScene(s) }, LinearLayout.LayoutParams(-1, dp(44))) }; page.addView(action("GUARDAR CENA") { chooseSceneToSave() }, LinearLayout.LayoutParams(-1, dp(44))) }
-            "TIMBRES" -> { listOf("Clean Glass", "Blues Drive", "Classic Rock").forEach { p -> page.addView(action("CARREGAR • " + p) { applyPreset(p); openSection("TIMBRES") }, LinearLayout.LayoutParams(-1, dp(48))) }; page.addView(action("BIBLIOTECA COMPLETA / TIMBRES PERSONALIZADOS") { showPresetLibraryDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
+            "PEDAL" -> {
+                effectPanel = card(); page.addView(effectPanel); showEffectPanel()
+                page.addView(label("Todos os controles compartilham o mesmo estado de timbre.", 10f, muted))
+            }
+            "AMPLIFICADORES" -> showAmplifierPage(page)
+            "EFEITOS" -> showEffectsPage(page)
+            "IR CAB" -> showIrPage(page)
+            "PRESETS", "TIMBRES" -> showPresetsPage(page)
             "FREAK IA" -> page.addView(action("ABRIR CONSTRUTOR DE TIMBRES") { showToneAiDialog() }, LinearLayout.LayoutParams(-1, dp(48)))
             "USB" -> { usbStatus = label("USB", 16f, Color.YELLOW, true); page.addView(usbStatus); output = label("Relatório USB", 12f, muted); output.setTextIsSelectable(true); page.addView(output); page.addView(action("EXAMINAR DISPOSITIVO") { scanDevices() }, LinearLayout.LayoutParams(-1, dp(48))); page.addView(action("LER DESCRITORES • SOMENTE LEITURA") { inspectDescriptors() }, LinearLayout.LayoutParams(-1, dp(48))); scanDevices() }
-            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.7.1", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
+            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.8.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
         }
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.rgb(12, 13, 25)) }
-        listOf("PEDAL", "TIMBRES", "FREAK IA", "USB", "AJUSTES").forEach { dest -> nav.addView(label(dest, 9f, if (dest == name) cyan else muted, true).apply { setPadding(dp(2), dp(15), dp(2), dp(15)); setOnClickListener { openSection(dest) } }, LinearLayout.LayoutParams(0, -2, 1f)) }
+        listOf("PEDAL", "AMPLIFICADORES", "EFEITOS", "IR CAB", "PRESETS").forEach { dest ->
+            val short = if (dest == "AMPLIFICADORES") "AMP" else dest
+            nav.addView(label(short, 8f, if (dest == name) cyan else muted, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(2), dp(15), dp(2), dp(15))
+                setOnClickListener { openSection(dest) }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
         root.addView(nav); setContentView(root)
     }
 
@@ -398,6 +405,70 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.7.1")
             .setMessage("Editor local, presets demonstrativos e pesquisa assistida de referências.\n\nA pesquisa online ainda não é uma IA que analisa e converte timbres automaticamente. MIDI/SysEx e gravação na pedaleira continuam desativados até validação técnica.")
             .setPositiveButton("Entendi", null).show()
+    }
+
+    private fun showAmplifierPage(page: LinearLayout) {
+        page.addView(label("9 PRÉ-AMPLIFICADORES DE FÁBRICA", 16f, Color.WHITE, true))
+        page.addView(label("TYPE seleciona o modelo; GAIN e TONE são compartilhados com a mesa PEDAL.", 10f, muted))
+        val selected = prefs.getInt("live.type", 3)
+        CubeBabyCatalog.preamps.groupBy { it.family }.forEach { (family, models) ->
+            page.addView(label(family.uppercase(), 12f, cyan, true).apply { setPadding(0, dp(12), 0, dp(5)) })
+            models.forEach { model ->
+                val active = model.value == selected
+                page.addView(action((if (active) "●  " else "○  ") + (model.value + 1) + ". " + model.name) {
+                    prefs.edit().putInt("live.type", model.value).apply()
+                    openSection("AMPLIFICADORES")
+                }, LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(3) })
+            }
+        }
+        val controls = card(); page.addView(controls)
+        addControl(controls, "gain", "GAIN", CubeBabyCatalog.GAIN_MAX, 3, Color.rgb(255,155,45))
+        addControl(controls, "tone", "TONE", CubeBabyCatalog.TONE_MAX, 8, Color.rgb(255,155,45))
+    }
+
+    private fun showEffectsPage(page: LinearLayout) {
+        page.addView(label("EFEITOS NATIVOS DA CUBE BABY", 16f, Color.WHITE, true))
+        page.addView(label("Chorus/Phaser, Delay e Reverb. O centro do MOD desliga a modulação.", 10f, muted))
+        val mod = card(); page.addView(mod)
+        mod.addView(label("MODULAÇÃO • " + CubeBabyCatalog.modulationName(prefs.getInt("live.modulation", 8)), 14f, purple, true))
+        addControl(mod, "modulation", "MOD • 0–6 CHORUS / 7–8 OFF / 9–15 PHASER", CubeBabyCatalog.MOD_MAX, CubeBabyCatalog.MOD_OFF, purple)
+        val delay = card(); page.addView(delay); delay.addView(label("DELAY", 14f, cyan, true))
+        addControl(delay, "time", "TIME", CubeBabyCatalog.TIME_MAX, 16, cyan)
+        addControl(delay, "feedback", "FB • REPETIÇÕES", CubeBabyCatalog.FEEDBACK_MAX, 35, cyan)
+        addControl(delay, "mix", "MIX • 0 DESLIGA", CubeBabyCatalog.MIX_MAX, 0, cyan)
+        val reverb = card(); page.addView(reverb); reverb.addView(label("REVERB", 14f, purple, true))
+        addControl(reverb, "reverb", "REVERB • 0 DESLIGA", CubeBabyCatalog.REVERB_MAX, 5, purple)
+        page.addView(label("As alterações refletem na mesa PEDAL e no preset local. Escrita no hardware permanece bloqueada até validação USB-MIDI.", 10f, muted))
+    }
+
+    private fun showIrPage(page: LinearLayout) {
+        page.addView(label("IMPULSE RESPONSE • IR CAB", 16f, Color.WHITE, true))
+        page.addView(label("Uma posição desligada e oito gabinetes de fábrica. A seleção atualiza o mesmo parâmetro da mesa PEDAL.", 10f, muted))
+        val selected = prefs.getInt("live.cabinet", 1)
+        CubeBabyCatalog.cabinets.forEach { cab ->
+            val active = cab.value == selected
+            page.addView(action((if (active) "●  " else "○  ") + cab.value + " • " + cab.name + " | " + cab.description) {
+                prefs.edit().putInt("live.cabinet", cab.value).apply()
+                openSection("IR CAB")
+            }, LinearLayout.LayoutParams(-1, dp(52)).apply { bottomMargin = dp(3) })
+        }
+        page.addView(label("IR PERSONALIZADO", 14f, cyan, true).apply { setPadding(0, dp(14), 0, dp(5)) })
+        page.addView(label("Próxima etapa: importar WAV, visualizar forma de onda, validar formato e preparar backup por slot. A gravação física só será liberada após teste de protocolo e confirmação de sobrescrita.", 10f, muted))
+    }
+
+    private fun showPresetsPage(page: LinearLayout) {
+        page.addView(label("PRESETS • A / B / C", 16f, Color.WHITE, true))
+        page.addView(label("Três cenas locais independentes para preparar e comparar timbres. Ainda não são gravações na memória física da pedaleira.", 10f, muted))
+        listOf("A", "B", "C").forEach { slot ->
+            val box = card(); box.addView(label("PRESET " + slot, 14f, cyan, true))
+            box.addView(action("CARREGAR CONFIGURAÇÃO " + slot) { loadScene(slot) }, LinearLayout.LayoutParams(-1, dp(42)))
+            box.addView(action("SALVAR CONFIGURAÇÃO ATUAL EM " + slot) { saveScene(slot) }, LinearLayout.LayoutParams(-1, dp(42)))
+            page.addView(box)
+        }
+        page.addView(action("BIBLIOTECA DE TIMBRES") { showPresetLibraryDialog() }, LinearLayout.LayoutParams(-1, dp(48)))
+        listOf("Clean Glass", "Blues Drive", "Classic Rock").forEach { preset ->
+            page.addView(action("CARREGAR • " + preset) { applyPreset(preset); openSection("PRESETS") }, LinearLayout.LayoutParams(-1, dp(44)))
+        }
     }
 
     private fun showEffectPanel() {
