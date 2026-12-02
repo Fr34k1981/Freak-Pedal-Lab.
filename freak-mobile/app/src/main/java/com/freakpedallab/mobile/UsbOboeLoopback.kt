@@ -58,9 +58,9 @@ internal object UsbOboeLoopback {
         val policyInputs = inputs.map { UsbAudioRoutePolicy.Endpoint(it.id, it.productName.toString(), it.sampleRates.toList()) }
         val policyOutputs = outputs.map { UsbAudioRoutePolicy.Endpoint(it.id, it.productName.toString(), it.sampleRates.toList()) }
         val pairing = UsbAudioRoutePolicy.pair(policyInputs, policyOutputs)
-            ?: return "NÃO FOI POSSÍVEL ASSOCIAR ENTRADA E SAÍDA USB COM SEGURANÇA.\\n" +
+            ?: return "NÃO FOI POSSÍVEL ASSOCIAR ENTRADA E SAÍDA USB COM SEGURANÇA.\n" +
                 "Entradas: " + inputs.joinToString { "${it.productName} (ID ${it.id})" } +
-                "\\nSaídas: " + outputs.joinToString { "${it.productName} (ID ${it.id})" }
+                "\nSaídas: " + outputs.joinToString { "${it.productName} (ID ${it.id})" }
 
         val input = inputs.first { it.id == pairing.input.id }
         val output = outputs.first { it.id == pairing.output.id }
@@ -69,7 +69,8 @@ internal object UsbOboeLoopback {
             dspReport + "\n" + NativeAudioBridge.start(input.id, output.id, rate) +
                 "\n\nEntrada: ${input.productName} (ID ${input.id})" +
                 "\nSaída: ${output.productName} (ID ${output.id})" +
-                (if (pairing.usedFallbackRate) "\nAVISO: endpoints não anunciaram taxa comum; Oboe tentará conversão de formato.\n" else "") +\n                "\nDSP EXTERNO: a cadeia selecionada é processada no celular antes da saída USB. Looper e afinador continuam em bypass técnico."
+                (if (pairing.usedFallbackRate) "\nAVISO: endpoints não anunciaram taxa comum; Oboe tentará conversão de formato.\n" else "") +
+                "\nDSP EXTERNO: a cadeia selecionada é processada no celular antes da saída USB. Looper e afinador continuam em bypass técnico."
         } catch (error: Exception) {
             "FALHA AO INICIAR OBOE: ${error.javaClass.simpleName} • ${error.message ?: "sem detalhes"}"
         }
