@@ -1,0 +1,1 @@
+Validation batch 0.25.0–0.29.0. Run automated unit tests and assemble the 0.29.0 debug APK after the complete batch.
