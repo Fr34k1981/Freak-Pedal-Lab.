@@ -14,7 +14,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 
-/** Visual pedalboard prototype. Controls are local only; no MIDI/SysEx is transmitted. */
+/** Pedalboard UI. Control writes remain local; USB diagnostic sends only a read-only CMD_INFO request. */
 class MainActivity : Activity() {
     private lateinit var usbManager: UsbManager
     private lateinit var output: TextView
@@ -99,7 +99,7 @@ class MainActivity : Activity() {
         unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
         unicornBadge.addView(label("MAGIC", 8f, cyan, true))
         header.addView(unicornBadge)
-        header.addView(label("MOBILE 0.24.0", 10f, purple, true))
+        header.addView(label("MOBILE 0.25.0", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("PEDAL", "AMPLIFICADORES", "EFEITOS", "IR CAB", "PRESETS").forEach { item ->
@@ -133,7 +133,7 @@ class MainActivity : Activity() {
                         "REPERTÓRIOS" -> showModuleDialog("REPERTÓRIOS", "Monte listas de músicas para ensaios e apresentações. A troca automática de timbres ainda não está conectada.")
                         "FERRAMENTAS MUSICAIS" -> showToolsDialog()
                         "ESTÚDIO DE IR" -> openSection("IR CAB")
-                        "CENTRAL DA PEDALEIRA" -> { scanDevices(); showModuleDialog("CENTRAL DA PEDALEIRA", "Diagnóstico USB em modo de leitura. MIDI/SysEx permanece em investigação.") }
+                        "CENTRAL DA PEDALEIRA" -> { scanDevices(); showModuleDialog("CENTRAL DA PEDALEIRA", "Diagnóstico USB em modo de leitura. A identificação MIDI CMD_INFO é somente leitura; controle e gravação de presets continuam bloqueados.") }
                         "SIMULADOR VISUAL" -> openSection("SIMULADOR VISUAL")
                         "ANALISADOR DE SINAL" -> showModuleDialog("ANALISADOR DE SINAL", "O simulador visual já permite comparar uma senoide de teste com a saída calculada pelo motor DSP. A análise de áudio real virá após a integração da entrada.")
                         else -> showAboutDialog()
@@ -223,7 +223,7 @@ class MainActivity : Activity() {
         actions.addView(action("EXAMINAR USB") { scanDevices() }, LinearLayout.LayoutParams(0, dp(46), 1f))
         actions.addView(action("LER DESCRITORES") { inspectDescriptors() }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(8) })
         page.addView(actions)
-        page.addView(label("MIDI: EM INVESTIGAÇÃO • CONTROLES VISUAIS NÃO ENVIAM DADOS À PEDALEIRA", 10f, Color.rgb(255,190,55), true).apply {
+        page.addView(label("MIDI CMD_INFO: SOMENTE LEITURA • CONTROLES VISUAIS NÃO ALTERAM A PEDALEIRA", 10f, Color.rgb(255,190,55), true).apply {
             setPadding(dp(3), dp(12), dp(3), dp(8))
         })
         output = label("Relatório USB aparecerá aqui quando você examinar o dispositivo.", 12f, muted)
