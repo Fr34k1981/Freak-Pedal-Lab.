@@ -15,8 +15,61 @@ internal object UsbOboeLoopback {
     private fun isUsbSink(device: AudioDeviceInfo) = device.isSink &&
         device.type in setOf(AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_ACCESSORY)
 
+    private fun effectId(name: String): Int = when (name) {
+        "Overdrive" -> 1
+        "Distorção" -> 2
+        "Fuzz" -> 3
+        "Boost" -> 4
+        "Chorus" -> 5
+        "Flanger" -> 6
+        "Phaser" -> 7
+        "Tremolo" -> 8
+        "Vibrato" -> 9
+        "Delay" -> 10
+        "Reverb" -> 11
+        "Compressor" -> 12
+        "Wah-wah" -> 13
+        "Equalizador (EQ)" -> 14
+        "Noise Gate / Suppressor" -> 15
+        "Oitavador / Pitch Shifter" -> 16
+        "Looper" -> 17
+        "Afinador (Tuner)" -> 18
+        else -> 0
+    }
+
+    fun configure(context: Context): String {
+        if (!NativeAudioBridge.available) return "ERRO: backend Oboe indisponível."
+        NativeAudioBridge.stop()
+        val prefs = context.getSharedPreferences("freak_mobile_presets", Context.MODE_PRIVATE)
+        val requested = (prefs.getString("virtual_pedal_board", "") ?: "")
+            .split("|").filter { it.isNotBlank() }
+        val catalog = PedalEffectsCatalog.groups.flatMap { it.effects }.associateBy { it.name }
+        val nodes = requested.mapNotNull { name ->
+            val effect = catalog[name] ?: return@mapNotNull null
+            val id = effectId(name)
+            if (id == 0) null else effect
+        }
+        if (nodes.size > 18) return "ERRO: a cadeia excede 18 pedais."
+        val ids = nodes.map { effectId(it.name) }.toIntArray()
+        val values = FloatArray(nodes.size * 4) { 50f }
+        val enabled = BooleanArray(nodes.size)
+        nodes.forEachIndexed { nodeIndex, effect ->
+            for (parameter in 0 until minOf(4, effect.controls.size)) {
+                values[nodeIndex * 4 + parameter] = prefs.getInt(
+                    "virtual_param_${effect.name}_${parameter}", 50
+                ).coerceIn(0, 100).toFloat()
+            }
+            enabled[nodeIndex] = prefs.getBoolean("pedal_on_${effect.name}", true)
+        }
+        val report = NativeAudioBridge.configure(ids, values, enabled)
+        return if (nodes.size == requested.size) report
+            else report + "\nPedais não reconhecidos ignorados: ${requested.size - nodes.size}"
+    }
+
     fun start(context: Context): String {
         if (!NativeAudioBridge.available) return "BACKEND NATIVO INDISPONÍVEL\nA biblioteca Oboe não foi carregada."
+        val dspReport = configure(context)
+        if (dspReport.startsWith("ERRO")) return dspReport
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val inputs = audio.getDevices(AudioManager.GET_DEVICES_INPUTS).filter(::isUsbSource)
         val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter(::isUsbSink)
@@ -45,10 +98,10 @@ internal object UsbOboeLoopback {
             else -> 48_000
         }
         return try {
-            NativeAudioBridge.start(input.id, output.id, rate) +
+            dspReport + "\n" + NativeAudioBridge.start(input.id, output.id, rate) +
                 "\n\nEntrada: ${input.productName} (ID ${input.id})" +
                 "\nSaída: ${output.productName} (ID ${output.id})" +
-                "\n\nPASSAGEM DIRETA: ainda sem efeitos DSP. Use apenas para validar o caminho físico USB."
+                "\n\nDSP EXTERNO: a cadeia selecionada é processada no celular antes da saída USB. Looper e afinador continuam em bypass técnico."
         } catch (error: Exception) {
             "FALHA AO INICIAR OBOE: ${error.javaClass.simpleName} • ${error.message ?: "sem detalhes"}"
         }
