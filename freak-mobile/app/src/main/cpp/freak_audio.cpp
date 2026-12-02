@@ -55,7 +55,7 @@ public:
 
             // Pequena correção adaptativa de clock entre os dois streams USB independentes.
             // Interpolação linear e correção limitada a 500 ppm; sem locks ou alocações no callback.
-            const double error = static_cast<double>(available) - 512.0;
+            const double error = static_cast<double>(available) - 256.0;
             const double step = 1.0 + std::clamp(error * 0.000001, -0.0005, 0.0005);
             readPosition_ += step;
         }
@@ -118,17 +118,25 @@ public:
     }
 
     void process(float* samples, int32_t frames, int sampleRate) {
+        struct Snapshot { int type; bool enabled; float p0, p1, p2, p3; };
+        Snapshot snapshot[kMaxNodes]{};
         const int count = count_.load(std::memory_order_acquire);
+        // Lê os parâmetros uma vez por bloco, nunca uma vez por amostra.
+        for (int i = 0; i < count; ++i) {
+            snapshot[i].type = config_[i].type.load(std::memory_order_relaxed);
+            snapshot[i].enabled = config_[i].enabled.load(std::memory_order_relaxed);
+            snapshot[i].p0 = config_[i].p[0].load(std::memory_order_relaxed);
+            snapshot[i].p1 = config_[i].p[1].load(std::memory_order_relaxed);
+            snapshot[i].p2 = config_[i].p[2].load(std::memory_order_relaxed);
+            snapshot[i].p3 = config_[i].p[3].load(std::memory_order_relaxed);
+        }
         for (int32_t frame = 0; frame < frames; ++frame) {
             float value = samples[frame];
             for (int i = 0; i < count; ++i) {
-                if (!config_[i].enabled.load(std::memory_order_relaxed)) continue;
-                const int type = config_[i].type.load(std::memory_order_relaxed);
-                const float p0 = config_[i].p[0].load(std::memory_order_relaxed);
-                const float p1 = config_[i].p[1].load(std::memory_order_relaxed);
-                const float p2 = config_[i].p[2].load(std::memory_order_relaxed);
-                const float p3 = config_[i].p[3].load(std::memory_order_relaxed);
-                value = processOne(value, type, p0, p1, p2, p3, states_[i], sampleRate);
+                const auto& node = snapshot[i];
+                if (!node.enabled) continue;
+                value = processOne(value, node.type, node.p0, node.p1, node.p2, node.p3,
+                                   states_[i], sampleRate);
             }
             samples[frame] = std::isfinite(value) ? std::clamp(value, -1.0f, 1.0f) : 0.0f;
         }
