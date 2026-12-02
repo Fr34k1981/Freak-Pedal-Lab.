@@ -93,7 +93,7 @@ class MainActivity : Activity() {
         unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
         unicornBadge.addView(label("MAGIC", 8f, cyan, true))
         header.addView(unicornBadge)
-        header.addView(label("MOBILE 0.11.0", 10f, purple, true))
+        header.addView(label("MOBILE 0.12.0", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("PEDAL", "AMPLIFICADORES", "EFEITOS", "IR CAB", "PRESETS").forEach { item ->
@@ -272,7 +272,7 @@ class MainActivity : Activity() {
                     output.text = AndroidAudioRouteInspector.describe(this)
                 }, LinearLayout.LayoutParams(-1, dp(48)))
                 scanDevices() }
-            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.11.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
+            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.12.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
         }
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.rgb(12, 13, 25)) }
         listOf("PEDAL", "AMP", "EFEITOS", "CATÁLOGO", "IR CAB", "PRESETS").forEach { raw ->
