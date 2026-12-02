@@ -4,6 +4,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <memory>
@@ -304,8 +305,11 @@ private:
 class OutputCallback final : public oboe::AudioStreamDataCallback {
 public:
     OutputCallback(SampleRing& ring, DspProcessor& dsp,
-                   std::atomic<int>& inputError, std::atomic<bool>& active)
-        : ring_(ring), dsp_(dsp), inputError_(inputError), active_(active) {}
+                   std::atomic<int>& inputError, std::atomic<bool>& active,
+                   std::atomic<uint32_t>& lastMicros, std::atomic<uint32_t>& maxMicros,
+                   std::atomic<uint32_t>& callbackCount)
+        : ring_(ring), dsp_(dsp), inputError_(inputError), active_(active),
+          lastMicros_(lastMicros), maxMicros_(maxMicros), callbackCount_(callbackCount) {}
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream* stream, void* audioData, int32_t frames) override {
         if (inputError_.load(std::memory_order_acquire) != 0) {
             std::fill_n(static_cast<float*>(audioData), frames, 0.0f);
@@ -314,7 +318,15 @@ public:
         }
         auto* output = static_cast<float*>(audioData);
         ring_.pop(output, frames);
+        const auto begin = std::chrono::steady_clock::now();
         dsp_.process(output, frames, stream->getSampleRate());
+        const auto elapsed = static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - begin).count());
+        lastMicros_.store(elapsed, std::memory_order_relaxed);
+        auto maximum = maxMicros_.load(std::memory_order_relaxed);
+        while (elapsed > maximum && !maxMicros_.compare_exchange_weak(
+            maximum, elapsed, std::memory_order_relaxed, std::memory_order_relaxed)) {}
+        callbackCount_.fetch_add(1, std::memory_order_relaxed);
         return oboe::DataCallbackResult::Continue;
     }
 private:
@@ -322,6 +334,9 @@ private:
     DspProcessor& dsp_;
     std::atomic<int>& inputError_;
     std::atomic<bool>& active_;
+    std::atomic<uint32_t>& lastMicros_;
+    std::atomic<uint32_t>& maxMicros_;
+    std::atomic<uint32_t>& callbackCount_;
 };
 
 class StreamErrorCallback final : public oboe::AudioStreamErrorCallback {
@@ -338,7 +353,7 @@ class UsbAudioBridge {
 public:
     UsbAudioBridge()
         : inputCallback_(ring_, outputError_, active_),
-          outputCallback_(ring_, dsp_, inputError_, active_),
+          outputCallback_(ring_, dsp_, inputError_, active_, lastDspMicros_, maxDspMicros_, dspCallbacks_),
           inputErrorCallback_(inputError_), outputErrorCallback_(outputError_) {}
 
     std::string configure(const int* ids, const float* params, const bool* enabled, int count) {
@@ -354,6 +369,9 @@ public:
         if (sampleRate < 8000 || sampleRate > 192000) return "ERRO: taxa de amostragem inválida.";
         inputError_.store(0, std::memory_order_release);
         outputError_.store(0, std::memory_order_release);
+        lastDspMicros_.store(0, std::memory_order_relaxed);
+        maxDspMicros_.store(0, std::memory_order_relaxed);
+        dspCallbacks_.store(0, std::memory_order_relaxed);
         ring_.reset();
         dsp_.resetStates();
         auto result = openInput(inputId, sampleRate);
@@ -406,13 +424,15 @@ public:
         const int32_t inputBurst = inputStream_ ? inputStream_->getFramesPerBurst() : 0;
         const int32_t outputBurst = outputStream_ ? outputStream_->getFramesPerBurst() : 0;
         const int32_t outputBuffer = outputStream_ ? outputStream_->getBufferSizeInFrames() : 0;
-        char report[384];
+        char report[448];
         std::snprintf(report, sizeof(report),
-            "Ativo: %s\nDSP: %d pedais\nBuffer interno: %llu underruns / %llu overruns\nXRuns Oboe: IN %s / OUT %s\nBurst: IN %d / OUT %d frames\nBuffer saída: %d frames\nErro entrada: %s\nErro saída: %s",
+            "Ativo: %s\nDSP: %d pedais\nBuffer interno: %llu underruns / %llu overruns\nXRuns Oboe: IN %s / OUT %s\nBurst: IN %d / OUT %d frames\nBuffer saída: %d frames\nDSP callback: %u us atual / %u us pico • %u blocos\nErro entrada: %s\nErro saída: %s",
             active_.load(std::memory_order_acquire) ? "sim" : "não", dsp_.count(),
             static_cast<unsigned long long>(ring_.underruns()),
             static_cast<unsigned long long>(ring_.overruns()),
             inputXrunText.c_str(), outputXrunText.c_str(), inputBurst, outputBurst, outputBuffer,
+            lastDspMicros_.load(std::memory_order_relaxed), maxDspMicros_.load(std::memory_order_relaxed),
+            dspCallbacks_.load(std::memory_order_relaxed),
             inputError_.load(std::memory_order_acquire) == 0 ? "nenhum" :
                 oboe::convertToText(static_cast<oboe::Result>(inputError_.load(std::memory_order_relaxed))),
             outputError_.load(std::memory_order_acquire) == 0 ? "nenhum" :
@@ -474,6 +494,7 @@ private:
     SampleRing ring_;
     DspProcessor dsp_;
     std::atomic<int> inputError_{0}, outputError_{0};
+    std::atomic<uint32_t> lastDspMicros_{0}, maxDspMicros_{0}, dspCallbacks_{0};
     InputCallback inputCallback_;
     OutputCallback outputCallback_;
     StreamErrorCallback inputErrorCallback_, outputErrorCallback_;
