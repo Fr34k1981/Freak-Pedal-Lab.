@@ -116,12 +116,12 @@ class MainActivity : Activity() {
             row.forEach { module ->
                 line.addView(action(module) {
                     when (module) {
-                        "EDITOR DE PEDAL" -> showModuleDialog("EDITOR DE PEDAL", "Ajuste os controles locais do efeito selecionado. Os valores ainda não são enviados à pedaleira.")
-                        "BIBLIOTECA DE TIMBRES" -> showPresetLibraryDialog()
+                        "EDITOR DE PEDAL" -> openSection("PEDAL")
+                        "BIBLIOTECA DE TIMBRES" -> openSection("PRESETS")
                         "MÚSICAS" -> showModuleDialog("MÚSICAS", "Organize músicas e associe a elas os timbres criados. O cadastro será ampliado nas próximas etapas.")
                         "REPERTÓRIOS" -> showModuleDialog("REPERTÓRIOS", "Monte listas de músicas para ensaios e apresentações. A troca automática de timbres ainda não está conectada.")
                         "FERRAMENTAS MUSICAIS" -> showToolsDialog()
-                        "ESTÚDIO DE IR" -> showModuleDialog("ESTÚDIO DE IR", "Área para importar, organizar e validar respostas de impulso. Importação ainda não implementada.")
+                        "ESTÚDIO DE IR" -> openSection("IR CAB")
                         "CENTRAL DA PEDALEIRA" -> { scanDevices(); showModuleDialog("CENTRAL DA PEDALEIRA", "Diagnóstico USB em modo de leitura. MIDI/SysEx permanece em investigação.") }
                         else -> showAboutDialog()
                     }
