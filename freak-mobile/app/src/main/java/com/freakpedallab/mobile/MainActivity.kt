@@ -328,7 +328,7 @@ class MainActivity : Activity() {
                 page.addView(action("PARAR LOOPBACK USB") {
                     output.text = UsbOboeLoopback.stop()
                 }, LinearLayout.LayoutParams(-1, dp(48)))
-                page.addView(label("O áudio entra pela USB, passa pela cadeia virtual selecionada no DSP nativo e retorna à saída USB. Não usa microfone nem alto-falante internos como fallback. Looper e afinador ainda ficam em bypass; latência e estabilidade precisam de teste físico.", 10f, Color.rgb(255,190,55)))
+                page.addView(label("O áudio entra pela USB, passa pela cadeia virtual selecionada no DSP nativo e retorna à saída USB. Não usa microfone nem alto-falante internos como fallback. Para aplicar mudanças na cadeia, pare e inicie novamente. Looper e afinador ainda ficam em bypass; latência e estabilidade precisam de teste físico.", 10f, Color.rgb(255,190,55)))
                 scanDevices()
             }
             "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.22.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
@@ -804,7 +804,7 @@ class MainActivity : Activity() {
             }
         }
         page.addView(label("ESTADO DE IMPLEMENTAÇÃO", 12f, Color.rgb(255,190,55), true).apply { setPadding(0, dp(12), 0, dp(4)) })
-        page.addView(label("Esta etapa implementa seleção, organização por arrastar, liga/desliga e armazenamento dos parâmetros no celular. Os controles são uma mesa virtual; o processamento de áudio em tempo real será conectado ao motor DSP do Freak em uma etapa própria. Nenhum comando é enviado à Cube Baby.", 10f, muted))
+        page.addView(label("Esta etapa implementa seleção, organização por arrastar, liga/desliga e armazenamento dos parâmetros no celular. A cadeia pode ser processada pelo DSP nativo no modo USB externo; 16 efeitos têm algoritmos iniciais, enquanto Looper e afinador permanecem em bypass. A comunicação de controle com a Cube Baby ainda está em investigação e nenhum comando de configuração é enviado ao hardware.", 10f, muted))
     }
 
     private fun showVirtualPedalControls(effect: PedalEffectsCatalog.Effect) {
