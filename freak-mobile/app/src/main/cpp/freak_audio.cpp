@@ -396,12 +396,23 @@ public:
         stopLocked();
     }
     std::string stats() const {
-        char report[224];
+        std::lock_guard<std::mutex> lock(lifecycleMutex_);
+        const auto inputXruns = inputStream_ && inputError_.load(std::memory_order_acquire) == 0
+            ? inputStream_->getXRunCount() : oboe::ResultWithValue<int32_t>(oboe::Result::ErrorClosed);
+        const auto outputXruns = outputStream_ && outputError_.load(std::memory_order_acquire) == 0
+            ? outputStream_->getXRunCount() : oboe::ResultWithValue<int32_t>(oboe::Result::ErrorClosed);
+        const std::string inputXrunText = inputXruns ? std::to_string(inputXruns.value()) : "n/d";
+        const std::string outputXrunText = outputXruns ? std::to_string(outputXruns.value()) : "n/d";
+        const int32_t inputBurst = inputStream_ ? inputStream_->getFramesPerBurst() : 0;
+        const int32_t outputBurst = outputStream_ ? outputStream_->getFramesPerBurst() : 0;
+        const int32_t outputBuffer = outputStream_ ? outputStream_->getBufferSizeInFrames() : 0;
+        char report[384];
         std::snprintf(report, sizeof(report),
-            "Ativo: %s\nDSP: %d pedais\nUnderruns: %llu amostras\nOverruns: %llu amostras\nErro entrada: %s\nErro saída: %s",
+            "Ativo: %s\nDSP: %d pedais\nBuffer interno: %llu underruns / %llu overruns\nXRuns Oboe: IN %s / OUT %s\nBurst: IN %d / OUT %d frames\nBuffer saída: %d frames\nErro entrada: %s\nErro saída: %s",
             active_.load(std::memory_order_acquire) ? "sim" : "não", dsp_.count(),
             static_cast<unsigned long long>(ring_.underruns()),
             static_cast<unsigned long long>(ring_.overruns()),
+            inputXrunText.c_str(), outputXrunText.c_str(), inputBurst, outputBurst, outputBuffer,
             inputError_.load(std::memory_order_acquire) == 0 ? "nenhum" :
                 oboe::convertToText(static_cast<oboe::Result>(inputError_.load(std::memory_order_relaxed))),
             outputError_.load(std::memory_order_acquire) == 0 ? "nenhum" :
@@ -417,6 +428,7 @@ private:
             ->setChannelConversionAllowed(true)
             ->setFormatConversionAllowed(true)
             ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
+            ->setUsage(oboe::Usage::Game)
             ->setDataCallback(&inputCallback_)
             ->setErrorCallback(&inputErrorCallback_);
         builder.setSharingMode(oboe::SharingMode::Exclusive);
@@ -435,6 +447,7 @@ private:
             ->setChannelConversionAllowed(true)
             ->setFormatConversionAllowed(true)
             ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
+            ->setUsage(oboe::Usage::Game)
             ->setDataCallback(&outputCallback_)
             ->setErrorCallback(&outputErrorCallback_);
         builder.setSharingMode(oboe::SharingMode::Exclusive);
