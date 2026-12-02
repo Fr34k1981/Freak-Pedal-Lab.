@@ -46,12 +46,12 @@ public:
         for (int32_t i = 0; i < count; ++i) {
             const auto index = static_cast<uint32_t>(readPosition_);
             const uint32_t available = w - index;
-            if (available < 2) {
-                // Descarta o instante perdido: não deixa a leitura congelada e acumular áudio antigo.
+            if (available < 2 || available > kCapacity) {
+                // Sem amostras válidas: silencia e ancora o cursor no produtor.
+                // Não avança além de write_: isso evita underflow unsigned e áudio obsoleto.
                 dst[i] = 0.0f;
                 underruns_.fetch_add(1, std::memory_order_relaxed);
-                readPosition_ += 1.0;
-                if (readPosition_ >= 4294967296.0) readPosition_ -= 4294967296.0;
+                readPosition_ = static_cast<double>(w);
                 continue;
             }
             const float fraction = static_cast<float>(readPosition_ - static_cast<double>(index));
