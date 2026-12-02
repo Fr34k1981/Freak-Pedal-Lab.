@@ -403,7 +403,7 @@ class MainActivity : Activity() {
         val spaceColor = cyan
         val outputColor = Color.rgb(55,220,115)
 
-        fun addGroup(title: String, description: String, key: String?, tint: Int, controls: () -> Unit) {
+        fun addGroup(title: String, description: String, key: String?, tint: Int, controls: (LinearLayout) -> Unit) {
             val group = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(11), dp(10), dp(11), dp(9))
@@ -424,29 +424,27 @@ class MainActivity : Activity() {
             }
             group.addView(heading)
             group.addView(label(description, 10f, muted).apply { gravity = Gravity.START })
-            controls()
+            controls(group)
             effectPanel.addView(group)
-            currentGroup = group
         }
 
-        var currentGroup: LinearLayout = effectPanel
-        addGroup("01 • PREAMP / DRIVE", "TYPE seleciona um dos 9 modelos. GAIN e TONE moldam o pré-amplificador.", "toneSection", driveColor) {
-            addControl(currentGroup, "type", "TYPE", 8, 3, driveColor)
-            addControl(currentGroup, "gain", "GAIN", 7, 3, driveColor)
-            addControl(currentGroup, "tone", "TONE", 15, 8, driveColor)
+        addGroup("01 • PREAMP / DRIVE", "TYPE seleciona um dos 9 modelos. GAIN e TONE moldam o pré-amplificador.", "toneSection", driveColor) { group ->
+            addControl(group, "type", "TYPE", 8, 3, driveColor)
+            addControl(group, "gain", "GAIN", 7, 3, driveColor)
+            addControl(group, "tone", "TONE", 15, 8, driveColor)
         }
-        addGroup("02 • MODULAÇÃO + DELAY", "MOD: chorus nas posições baixas, desligado no centro e phaser nas altas. MIX, FB e TIME controlam o delay.", "delaySection", modColor) {
-            addControl(currentGroup, "modulation", "MOD", 15, 8, modColor)
-            addControl(currentGroup, "time", "TIME", 31, 16, modColor)
-            addControl(currentGroup, "feedback", "FB • REPETIÇÕES", 127, 35, modColor)
-            addControl(currentGroup, "mix", "MIX • DELAY", 118, 0, modColor)
+        addGroup("02 • MODULAÇÃO + DELAY", "MOD: chorus nas posições baixas, desligado no centro e phaser nas altas. MIX, FB e TIME controlam o delay.", "delaySection", modColor) { group ->
+            addControl(group, "modulation", "MOD", 15, 8, modColor)
+            addControl(group, "time", "TIME", 31, 16, modColor)
+            addControl(group, "feedback", "FB • REPETIÇÕES", 127, 35, modColor)
+            addControl(group, "mix", "MIX • DELAY", 118, 0, modColor)
         }
-        addGroup("03 • REVERB + IR CAB", "Ambiência e simulação de gabinete, agrupadas no bloco A da pedaleira.", "irSection", spaceColor) {
-            addControl(currentGroup, "reverb", "REVERB", 15, 5, spaceColor)
-            addControl(currentGroup, "cabinet", "IR CAB • 0 DESLIGADO / 1–8 GABINETES", 8, 1, spaceColor)
+        addGroup("03 • REVERB + IR CAB", "Ambiência e simulação de gabinete, agrupadas no bloco A da pedaleira.", "irSection", spaceColor) { group ->
+            addControl(group, "reverb", "REVERB", 15, 5, spaceColor)
+            addControl(group, "cabinet", "IR CAB • 0 DESLIGADO / 1–8 GABINETES", 8, 1, spaceColor)
         }
-        addGroup("04 • SAÍDA MASTER", "Volume geral do preset. Ajuste com cuidado para evitar saltos de volume.", null, outputColor) {
-            addControl(currentGroup, "volume", "VOLUME", 127, 80, outputColor)
+        addGroup("04 • SAÍDA MASTER", "Volume geral do preset. Ajuste com cuidado para evitar saltos de volume.", null, outputColor) { group ->
+            addControl(group, "volume", "VOLUME", 127, 80, outputColor)
         }
         effectPanel.addView(label("REFERÊNCIA DE OPERAÇÃO: A = REVERB / IR • B = MOD / DELAY • C = PREAMP", 9f, muted, true).apply {
             setPadding(0, dp(12), 0, dp(2))
