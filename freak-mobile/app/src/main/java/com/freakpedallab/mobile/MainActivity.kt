@@ -394,18 +394,58 @@ class MainActivity : Activity() {
 
     private fun showEffectPanel() {
         effectPanel.removeAllViews()
-        val tint = if (selectedEffect == "DRIVE") Color.rgb(255,155,45) else purple
-        effectPanel.addView(label("▣   " + selectedEffect, 20f, tint, true))
-        effectPanel.addView(label("AJUSTES LOCAIS • AINDA NÃO ENVIADOS À PEDALEIRA", 10f, muted, true))
-        addControl("GAIN", 65, tint)
-        addControl("TONE", 50, tint)
-        addControl("LEVEL", 75, tint)
+        effectPanel.addView(label("MESA DE EFEITOS • CADEIA COMPLETA", 17f, Color.WHITE, true))
+        effectPanel.addView(label("Ative vários módulos e combine os efeitos. Ajustes salvos somente neste celular.", 10f, muted))
+        effectPanel.addView(label("CONTROLES LOCAIS • NÃO ENVIADOS À CUBE BABY", 9f, Color.rgb(255,190,55), true))
+
+        val defaultOrder = "COMP,DRIVE,AMP,MOD,DELAY,REVERB"
+        val allowed = listOf("COMP", "DRIVE", "AMP", "MOD", "DELAY", "REVERB")
+        val order = (prefs.getString("effect_order", defaultOrder) ?: defaultOrder)
+            .split(",").filter { it in allowed }.distinct().let { if (it.size == allowed.size) it else allowed }
+        val titles = mapOf("COMP" to "COMPRESSOR", "DRIVE" to "OVERDRIVE / DISTORÇÃO", "AMP" to "AMPLIFICADOR", "MOD" to "MODULAÇÃO", "DELAY" to "DELAY", "REVERB" to "REVERB")
+        val colors = mapOf("COMP" to Color.LTGRAY, "DRIVE" to Color.rgb(255,155,45), "AMP" to cyan, "MOD" to purple, "DELAY" to Color.rgb(55,220,115), "REVERB" to Color.rgb(30,190,220))
+        for ((index, effect) in order.withIndex()) {
+            val tint = colors[effect] ?: cyan
+            val module = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10), dp(9), dp(10), dp(8))
+                background = rounded(Color.rgb(15,17,30), tint, 12)
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) }
+            }
+            val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            val title = label((index + 1).toString() + ".  " + (titles[effect] ?: effect), 14f, tint, true)
+            title.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            title.setOnClickListener {
+                selectedEffect = effect
+                prefs.edit().putString("selected_effect", effect).apply()
+                Toast.makeText(this, "$effect selecionado para edição e presets.", Toast.LENGTH_SHORT).show()
+            }
+            heading.addView(title, LinearLayout.LayoutParams(0, dp(40), 1f))
+            val enabled = CheckBox(this).apply {
+                text = "ATIVO"
+                textSize = 10f
+                setTextColor(Color.WHITE)
+                buttonTintList = android.content.res.ColorStateList.valueOf(tint)
+                isChecked = prefs.getBoolean("$effect.enabled", true)
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean("$effect.enabled", checked).apply()
+                }
+            }
+            heading.addView(enabled)
+            module.addView(heading)
+            addControl(module, effect, "GAIN", 50, tint)
+            addControl(module, effect, "TONE", 50, tint)
+            addControl(module, effect, "LEVEL", 70, tint)
+            effectPanel.addView(module)
+        }
     }
 
-    private fun addControl(name: String, initial: Int, tint: Int) {
-        val stored = prefs.getInt("$selectedEffect.$name", initial)
-        val value = label(name + "   " + stored + "%", 13f, Color.WHITE, true)
-        effectPanel.addView(value)
+    private fun addControl(container: LinearLayout, effect: String, name: String, initial: Int, tint: Int) {
+        val stored = prefs.getInt("$effect.$name", initial)
+        val value = label(name + "   " + stored + "%", 11f, Color.WHITE, true).apply {
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        }
+        container.addView(value)
         val seek = SeekBar(this).apply {
             max = 100
             progress = stored
@@ -414,13 +454,13 @@ class MainActivity : Activity() {
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
                     value.text = name + "   " + progress + "%"
-                    if (fromUser) prefs.edit().putInt("$selectedEffect.$name", progress).apply()
+                    if (fromUser) prefs.edit().putInt("$effect.$name", progress).apply()
                 }
                 override fun onStartTrackingTouch(bar: SeekBar?) {}
                 override fun onStopTrackingTouch(bar: SeekBar?) {}
             })
         }
-        effectPanel.addView(seek)
+        container.addView(seek)
     }
 
     private fun applyPreset(name: String) {
