@@ -99,10 +99,10 @@ class MainActivity : Activity() {
             val b = Button(this).apply { text = item; textSize = 8f; setTextColor(Color.WHITE); typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC);
                 background = rounded(Color.rgb(35,25,53), purple, 8)
                 setOnClickListener { when (item) {
-                    "FREAK IA" -> showToneAiDialog()
-                    "TIMBRES" -> showPresetLibraryDialog()
-                    "USB" -> { scanDevices(); Toast.makeText(this@MainActivity, "Consulte o relatório USB abaixo.", Toast.LENGTH_SHORT).show() }
-                    "AJUSTES" -> showAboutDialog()
+                    "FREAK IA" -> openSection("FREAK IA")
+                    "TIMBRES" -> openSection("TIMBRES")
+                    "USB" -> openSection("USB")
+                    "AJUSTES" -> openSection("AJUSTES")
                 } }
             }
             quickMenu.addView(b, LinearLayout.LayoutParams(0, dp(42), 1f).apply { setMargins(dp(2), 0, dp(2), dp(8)) })
@@ -246,7 +246,7 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
-    private fun showEffectOrderDialog(effect: String) {
+    private fun openSection(name: String) {\n        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(7, 8, 17)); setPadding(dp(18), dp(16), dp(18), dp(16)) }\n        val scroll = ScrollView(this)\n        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }\n        scroll.addView(page)\n        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))\n        page.addView(action("‹ VOLTAR AO INÍCIO") { buildInterface() }, LinearLayout.LayoutParams(-1, dp(46)))\n        page.addView(label(name, 28f, purple, true).apply { setPadding(0, dp(22), 0, dp(12)) })\n        when (name) {\n            "PEDAL" -> { effectPanel = card(); page.addView(effectPanel); showEffectPanel(); page.addView(action("EDITAR CADEIA DE EFEITOS") { showEffectOrderDialog(selectedEffect) }, LinearLayout.LayoutParams(-1, dp(46))); listOf("A", "B", "C").forEach { s -> page.addView(action("CARREGAR CENA " + s) { loadScene(s) }, LinearLayout.LayoutParams(-1, dp(44))) }; page.addView(action("GUARDAR CENA") { chooseSceneToSave() }, LinearLayout.LayoutParams(-1, dp(44))) }\n            "TIMBRES" -> { listOf("Clean Glass", "Blues Drive", "Classic Rock").forEach { p -> page.addView(action("CARREGAR • " + p) { applyPreset(p); openSection("TIMBRES") }, LinearLayout.LayoutParams(-1, dp(48))) }; page.addView(action("BIBLIOTECA COMPLETA / TIMBRES PERSONALIZADOS") { showPresetLibraryDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }\n            "FREAK IA" -> page.addView(action("ABRIR CONSTRUTOR DE TIMBRES") { showToneAiDialog() }, LinearLayout.LayoutParams(-1, dp(48)))\n            "USB" -> { usbStatus = label("USB", 16f, Color.YELLOW, true); page.addView(usbStatus); output = label("Relatório USB", 12f, muted); output.setTextIsSelectable(true); page.addView(output); page.addView(action("EXAMINAR DISPOSITIVO") { scanDevices() }, LinearLayout.LayoutParams(-1, dp(48))); page.addView(action("LER DESCRITORES • SOMENTE LEITURA") { inspectDescriptors() }, LinearLayout.LayoutParams(-1, dp(48))); scanDevices() }\n            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.7.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }\n        }\n        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.rgb(12, 13, 25)) }\n        listOf("PEDAL", "TIMBRES", "FREAK IA", "USB", "AJUSTES").forEach { dest -> nav.addView(label(dest, 9f, if (dest == name) cyan else muted, true).apply { setPadding(dp(2), dp(15), dp(2), dp(15)); setOnClickListener { openSection(dest) } }, LinearLayout.LayoutParams(0, -2, 1f)) }\n        root.addView(nav); setContentView(root)\n    }\n\n    private fun showEffectOrderDialog(effect: String) {
         val order = (prefs.getString("effect_order", "COMP,DRIVE,AMP,MOD,DELAY,REVERB") ?: "").split(",").toMutableList()
         val position = order.indexOf(effect)
         if (position < 0) return
