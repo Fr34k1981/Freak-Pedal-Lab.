@@ -135,7 +135,7 @@ internal class DemoAudioPlayer {
                     val selected = effect
                     val chain = if (selected == "Sem efeito") emptyList() else listOf(
                         PedalDspEngine.Node(
-                            id = "demo-effect",
+                            id = "demo-$selected",
                             effect = selected,
                             enabled = true,
                             parameters = parametersFor(selected, intensity.toFloat())
@@ -165,13 +165,35 @@ internal class DemoAudioPlayer {
 
     fun isPlaying() = running
 
-    private fun parametersFor(name: String, amount: Float): Map<String, Float> = mapOf(
-        "Drive" to amount, "Gain" to amount, "Fuzz" to amount, "Boost" to amount,
-        "Level" to 75f, "Volume" to 75f, "Tone" to 55f,
-        "Mix" to amount, "Depth" to amount, "Rate" to 35f,
-        "Feedback" to 28f, "Time" to 42f, "Reverb" to amount,
-        "Threshold" to amount, "Ratio" to 55f, "Attack" to 20f, "Release" to 45f,
-        "Position" to amount, "Q" to 60f, "Bass" to 50f, "Mid" to 50f,
-        "Treble" to 55f, "Interval" to amount, "Octave" to amount
-    )
+    /**
+     * Cada pedal recebe somente os controles que realmente comandam seu algoritmo.
+     * O slider representa intensidade, mas não pode empurrar todos os parâmetros
+     * ao mesmo tempo: isso fazia efeitos diferentes soarem parecidos ou incorretos.
+     */
+    private fun parametersFor(name: String, amount: Float): Map<String, Float> {
+        val a = amount.coerceIn(0f, 100f)
+        return when (name.lowercase()) {
+            "overdrive" -> mapOf("Drive" to a, "Tone" to 58f, "Level" to 76f)
+            "distorção", "distortion" -> mapOf("Gain" to a, "Tone" to 55f, "Level" to 72f)
+            "fuzz" -> mapOf("Fuzz" to a, "Tone" to 43f, "Volume" to 72f)
+            "boost" -> mapOf("Boost" to a, "Level" to 75f)
+            "chorus" -> mapOf("Rate" to 28f, "Depth" to a, "Mix" to 58f, "Feedback" to 8f)
+            "flanger" -> mapOf("Rate" to 32f, "Depth" to a, "Mix" to 62f, "Feedback" to (12f + a * 0.35f))
+            "phaser" -> mapOf("Rate" to 25f, "Depth" to a, "Mix" to 72f)
+            "tremolo" -> mapOf("Rate" to 38f, "Depth" to a)
+            "vibrato" -> mapOf("Rate" to 30f, "Depth" to a, "Mix" to 100f)
+            "delay" -> mapOf("Time" to 42f, "Feedback" to 25f, "Mix" to a)
+            "reverb" -> mapOf("Reverb" to 65f, "Mix" to a)
+            "compressor" -> mapOf("Threshold" to (75f - a * 0.65f).coerceIn(8f, 75f),
+                "Ratio" to (10f + a * 0.8f), "Attack" to 18f, "Release" to 42f, "Level" to 60f)
+            "wah-wah", "wah" -> mapOf("Position" to a, "Q" to 72f)
+            "equalizador (eq)", "equalizador", "eq" -> mapOf(
+                "Bass" to (50f + (a - 50f) * 0.7f).coerceIn(0f, 100f),
+                "Mid" to 50f, "Treble" to (50f + (a - 50f) * 0.7f).coerceIn(0f, 100f))
+            "noise gate / suppressor", "noise gate / noise suppressor", "noise gate", "noise suppressor" ->
+                mapOf("Threshold" to a, "Attack" to 12f, "Release" to 38f)
+            "oitavador / pitch shifter", "oitavador", "pitch shifter" -> mapOf("Mix" to a)
+            else -> emptyMap()
+        }
+    }
 }
