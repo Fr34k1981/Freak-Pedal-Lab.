@@ -11,6 +11,7 @@ import android.hardware.usb.*
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.widget.*
 
 /** Visual pedalboard prototype. Controls are local only; no MIDI/SysEx is transmitted. */
@@ -450,47 +451,170 @@ class MainActivity : Activity() {
     }
 
 
+    private fun pedalBoardOrder(): MutableList<String> {
+        val saved = prefs.getString("virtual_pedal_board", "") ?: ""
+        return saved.split("|").filter { it.isNotBlank() && PedalEffectsCatalog.groups.flatMap { g -> g.effects }.any { e -> e.name == it } }.toMutableList()
+    }
+
+    private fun savePedalBoard(order: List<String>) {
+        prefs.edit().putString("virtual_pedal_board", order.joinToString("|")).apply()
+    }
+
+    private fun addPedalToBoard(effect: PedalEffectsCatalog.Effect) {
+        val order = pedalBoardOrder()
+        if (effect.name !in order) {
+            order.add(effect.name)
+            savePedalBoard(order)
+            Toast.makeText(this, effect.name + " adicionado à pedaleira", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, effect.name + " já está na pedaleira", Toast.LENGTH_SHORT).show()
+        }
+        openSection("CATÁLOGO")
+    }
+
     private fun showPedalCatalogPage(page: LinearLayout) {
-        page.addView(label("18 EFEITOS • CATÁLOGO GERAL", 17f, Color.WHITE, true))
-        page.addView(label("Explore cada pedal, conheça sua função e veja a compatibilidade com a Cube Baby padrão. Os itens de expansão são catálogo/planejamento: ainda não processam áudio.", 10f, muted))
-        page.addView(label("NATIVO = recurso presente na Cube Baby • EXPANSÃO = exige outro motor de áudio ou hardware compatível", 9f, Color.rgb(255,190,55), true).apply { setPadding(0, dp(8), 0, dp(12)) })
+        val allEffects = PedalEffectsCatalog.groups.flatMap { it.effects }
+        page.addView(label("SUA PEDALEIRA VIRTUAL", 18f, Color.WHITE, true))
+        page.addView(label("Escolha os pedais abaixo para montar sua cadeia. Segure um pedal na cadeia e arraste para mudar a posição. Toque em AJUSTAR para configurar.", 10f, muted))
+        page.addView(label("CADEIA ATUAL • ARRASTE PARA REORDENAR", 13f, cyan, true).apply { setPadding(0, dp(15), 0, dp(6)) })
+        val board = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(9), dp(9), dp(9), dp(9))
+            background = rounded(Color.rgb(13, 18, 31), cyan, 12)
+        }
+        val order = pedalBoardOrder()
+        if (order.isEmpty()) {
+            board.addView(label("Sua cadeia está vazia. Adicione pedais pelo catálogo abaixo.", 11f, muted).apply { setPadding(dp(8), dp(16), dp(8), dp(16)) })
+        } else {
+            order.toList().forEachIndexed { index, name ->
+                val effect = allEffects.firstOrNull { it.name == name } ?: return@forEachIndexed
+                val tint = if (effect.support == PedalEffectsCatalog.Support.NATIVE) Color.rgb(55,220,115) else purple
+                val tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(10), dp(8), dp(10), dp(8))
+                    background = rounded(Color.rgb(24, 27, 44), tint, 10)
+                    tag = effect.name
+                    setOnLongClickListener {
+                        val clip = android.content.ClipData.newPlainText("pedal", effect.name)
+                        if (Build.VERSION.SDK_INT >= 24) startDragAndDrop(clip, View.DragShadowBuilder(this), effect.name, 0)
+                        else @Suppress("DEPRECATION") startDrag(clip, View.DragShadowBuilder(this), effect.name, 0)
+                        true
+                    }
+                    setOnDragListener { target, event ->
+                        when (event.action) {
+                            android.view.DragEvent.ACTION_DRAG_STARTED -> event.localState is String
+                            android.view.DragEvent.ACTION_DRAG_ENTERED -> { target.alpha = 0.55f; true }
+                            android.view.DragEvent.ACTION_DRAG_EXITED -> { target.alpha = 1f; true }
+                            android.view.DragEvent.ACTION_DROP -> {
+                                target.alpha = 1f
+                                val moving = event.localState as? String
+                                val current = pedalBoardOrder()
+                                val from = current.indexOf(moving)
+                                val to = current.indexOf(effect.name)
+                                if (from >= 0 && to >= 0 && from != to) {
+                                    val item = current.removeAt(from)
+                                    current.add(to, item)
+                                    savePedalBoard(current)
+                                    openSection("CATÁLOGO")
+                                }
+                                true
+                            }
+                            android.view.DragEvent.ACTION_DRAG_ENDED -> { target.alpha = 1f; true }
+                            else -> true
+                        }
+                    }
+                }
+                val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                heading.addView(label("%02d  ⋮⋮  %s".format(index + 1, effect.name), 13f, Color.WHITE, true), LinearLayout.LayoutParams(0, dp(34), 1f))
+                heading.addView(label(if (prefs.getBoolean("pedal_on_" + effect.name, true)) "● LIGADO" else "○ DESLIGADO", 9f, tint, true))
+                tile.addView(heading)
+                val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                actions.addView(action("LIGAR / DESLIGAR") {
+                    val key = "pedal_on_" + effect.name
+                    prefs.edit().putBoolean(key, !prefs.getBoolean(key, true)).apply()
+                    openSection("CATÁLOGO")
+                }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { setMargins(dp(2), dp(3), dp(2), 0) })
+                actions.addView(action("AJUSTAR") { showVirtualPedalControls(effect) }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { setMargins(dp(2), dp(3), dp(2), 0) })
+                actions.addView(action("REMOVER") {
+                    val updated = pedalBoardOrder().apply { remove(effect.name) }
+                    savePedalBoard(updated)
+                    openSection("CATÁLOGO")
+                }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { setMargins(dp(2), dp(3), dp(2), 0) })
+                tile.addView(actions)
+                board.addView(tile, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+            }
+        }
+        page.addView(board)
+        page.addView(action("LIMPAR CADEIA") {
+            AlertDialog.Builder(this).setTitle("Limpar pedaleira virtual?")
+                .setMessage("Todos os pedais serão removidos da cadeia. Os ajustes individuais continuarão salvos.")
+                .setNegativeButton("CANCELAR", null)
+                .setPositiveButton("LIMPAR") { _, _ -> savePedalBoard(emptyList()); openSection("CATÁLOGO") }.show()
+        }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(6) })
+
+        page.addView(label("CATÁLOGO COMPLETO • 18 PEDAIS", 17f, Color.WHITE, true).apply { setPadding(0, dp(18), 0, dp(5)) })
+        page.addView(label("Toque em ADICIONAR para inserir qualquer pedal na sua cadeia. Cada item possui controles configuráveis e estado independente.", 10f, muted))
         PedalEffectsCatalog.groups.forEach { group ->
             page.addView(label(group.name.uppercase(), 14f, cyan, true).apply { setPadding(0, dp(14), 0, dp(6)) })
             group.effects.forEach { effect ->
+                val inBoard = effect.name in order
                 val native = effect.support == PedalEffectsCatalog.Support.NATIVE
-                val tint = if (native) Color.rgb(55,220,115) else Color.rgb(255,174,40)
+                val tint = when (effect.support) {
+                    PedalEffectsCatalog.Support.NATIVE -> Color.rgb(55,220,115)
+                    PedalEffectsCatalog.Support.UTILITY -> cyan
+                    PedalEffectsCatalog.Support.EXPANSION -> Color.rgb(255,174,40)
+                }
                 val box = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(12), dp(10), dp(12), dp(10))
                     background = rounded(Color.rgb(18,20,34), tint, 12)
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
-                    setOnClickListener { showPedalEffectDetails(effect) }
                 }
                 val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 head.addView(label(effect.name, 13f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
-                head.addView(label(if (native) "NATIVO" else "EXPANSÃO", 9f, tint, true))
+                head.addView(label(when (effect.support) {
+                    PedalEffectsCatalog.Support.NATIVE -> "NATIVO CUBE BABY"
+                    PedalEffectsCatalog.Support.UTILITY -> "UTILIDADE"
+                    else -> "EXPANSÃO FREAK"
+                }, 8f, tint, true))
                 box.addView(head)
-                box.addView(label(effect.summary, 10f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(4)) })
-                box.addView(label("TOQUE PARA VER DETALHES E CONTROLES PREVISTOS  ›", 8f, tint, true).apply { gravity = Gravity.END })
+                box.addView(label(effect.summary, 10f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(7)) })
+                box.addView(action(if (inBoard) "✓ ADICIONADO À CADEIA" else "+ ADICIONAR À PEDALEIRA") {
+                    addPedalToBoard(effect)
+                }, LinearLayout.LayoutParams(-1, dp(40)))
                 page.addView(box)
             }
         }
-        page.addView(label("IMPORTANTE", 12f, Color.rgb(255,190,55), true).apply { setPadding(0, dp(12), 0, dp(4)) })
-        page.addView(label("O catálogo não altera a cadeia DSP nem envia comandos à pedaleira. Na Cube Baby, apenas Chorus, Phaser, Delay e Reverb estão identificados como efeitos nativos nesta etapa. O afinador é uma função nativa de utilidade (B + C por cerca de 2 segundos).", 10f, muted))
+        page.addView(label("ESTADO DE IMPLEMENTAÇÃO", 12f, Color.rgb(255,190,55), true).apply { setPadding(0, dp(12), 0, dp(4)) })
+        page.addView(label("Esta etapa implementa seleção, organização por arrastar, liga/desliga e armazenamento dos parâmetros no celular. Os controles são uma mesa virtual; o processamento de áudio em tempo real será conectado ao motor DSP do Freak em uma etapa própria. Nenhum comando é enviado à Cube Baby.", 10f, muted))
     }
 
-    private fun showPedalEffectDetails(effect: PedalEffectsCatalog.Effect) {
-        val status = when (effect.support) {
-            PedalEffectsCatalog.Support.NATIVE -> "COMPATIBILIDADE: NATIVO NA CUBE BABY"
-            PedalEffectsCatalog.Support.UTILITY -> "COMPATIBILIDADE: FERRAMENTA NATIVA"
-            PedalEffectsCatalog.Support.EXPANSION -> "COMPATIBILIDADE: EXPANSÃO — NÃO EXECUTA NA CUBE BABY"
+    private fun showVirtualPedalControls(effect: PedalEffectsCatalog.Effect) {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
+        effect.controls.forEachIndexed { index, control ->
+            val key = "virtual_param_" + effect.name + "_" + index
+            val initial = prefs.getInt(key, 50).coerceIn(0, 100)
+            val value = label(control + " • " + initial + "%", 11f, Color.WHITE, true)
+            box.addView(value)
+            val slider = SeekBar(this).apply {
+                max = 100
+                progress = initial
+                progressTintList = android.content.res.ColorStateList.valueOf(cyan)
+                thumbTintList = android.content.res.ColorStateList.valueOf(cyan)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        value.text = control + " • " + progress + "%"
+                        if (fromUser) prefs.edit().putInt(key, progress).apply()
+                    }
+                    override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                    override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+                })
+            }
+            box.addView(slider)
         }
-        val controls = if (effect.controls.isEmpty()) "Controles: definidos na próxima etapa." else "CONTROLES PREVISTOS\n" + effect.controls.joinToString("\n") { "• " + it }
-        AlertDialog.Builder(this)
-            .setTitle(effect.name)
-            .setMessage(effect.summary + "\n\n" + effect.description + "\n\n" + status + "\n\n" + controls)
-            .setPositiveButton("ENTENDI", null)
-            .show()
+        if (effect.controls.isEmpty()) box.addView(label("Este pedal não possui parâmetros ajustáveis nesta versão.", 11f, muted))
+        AlertDialog.Builder(this).setTitle("AJUSTES • " + effect.name).setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton("SALVAR", null).show()
     }
 
     private fun showAmplifierPage(page: LinearLayout) {
