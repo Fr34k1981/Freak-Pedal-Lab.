@@ -999,7 +999,11 @@ class MainActivity : Activity() {
             registerReceiver(permissionReceiver, filter)
         }
     }
-    override fun onDestroy() {\n        demoAudioPlayer.stop()\n        super.onDestroy()\n    }\n    override fun onStop() {
+    override fun onDestroy() {
+        demoAudioPlayer.stop()
+        super.onDestroy()
+    }
+    override fun onStop() {
         try { unregisterReceiver(permissionReceiver) } catch (_: IllegalArgumentException) {}
         super.onStop()
     }
