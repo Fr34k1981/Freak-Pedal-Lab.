@@ -48,15 +48,17 @@ internal object UsbOboeLoopback {
     }
 
     fun stop(): String = try {
+        if (!NativeAudioBridge.available) return "BACKEND OBOE NÃO CARREGADO."
         NativeAudioBridge.stop()
         "LOOPBACK USB PARADO. Streams fechados."
-    } catch (error: Exception) {
+    } catch (error: Throwable) {
         "FALHA AO PARAR: ${error.javaClass.simpleName} • ${error.message ?: "sem detalhes"}"
     }
 
     fun stats(): String = try {
+        if (!NativeAudioBridge.available) return "BACKEND OBOE NÃO CARREGADO."
         NativeAudioBridge.stats()
-    } catch (error: Exception) {
+    } catch (error: Throwable) {
         "ESTATÍSTICAS INDISPONÍVEIS: ${error.javaClass.simpleName}"
     }
 }
