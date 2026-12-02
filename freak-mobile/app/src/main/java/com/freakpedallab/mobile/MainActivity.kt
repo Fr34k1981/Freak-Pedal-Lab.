@@ -92,7 +92,7 @@ class MainActivity : Activity() {
         unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
         unicornBadge.addView(label("MAGIC", 8f, cyan, true))
         header.addView(unicornBadge)
-        header.addView(label("MOBILE 0.6.0", 10f, purple, true))
+        header.addView(label("MOBILE 0.6.1", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("PEDAL", "TIMBRES", "FREAK IA", "USB", "AJUSTES").forEach { item ->
@@ -151,8 +151,8 @@ class MainActivity : Activity() {
         val chain = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val defaultOrder = "COMP,DRIVE,AMP,MOD,DELAY,REVERB"
         val names = (prefs.getString("effect_order", defaultOrder) ?: defaultOrder).split(",").filter { it in listOf("COMP", "DRIVE", "AMP", "MOD", "DELAY", "REVERB") }.distinct().let { if (it.size == 6) it else defaultOrder.split(",") }
-        val glyphs = listOf("◉", "●", "▦", "∿", "◷", "◇")
-        val colors = listOf(Color.LTGRAY, Color.rgb(255,145,35), cyan, purple, Color.rgb(55,220,115), Color.rgb(30,190,220))
+        val glyphs = mapOf("COMP" to "◉", "DRIVE" to "●", "AMP" to "▦", "MOD" to "∿", "DELAY" to "◷", "REVERB" to "◇")
+        val colors = mapOf("COMP" to Color.LTGRAY, "DRIVE" to Color.rgb(255,145,35), "AMP" to cyan, "MOD" to purple, "DELAY" to Color.rgb(55,220,115), "REVERB" to Color.rgb(30,190,220))
         names.forEachIndexed { index, name ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -167,7 +167,7 @@ class MainActivity : Activity() {
                 }
                 setOnLongClickListener { showEffectOrderDialog(name); true }
             }
-            tile.addView(label(glyphs[index], 25f, colors[index], true))
+            tile.addView(label(glyphs[name] ?: "●", 25f, colors[name] ?: Color.WHITE, true))
             tile.addView(label(name, 9f, Color.WHITE, true))
             chain.addView(tile, LinearLayout.LayoutParams(0, dp(78), 1f).apply {
                 setMargins(dp(2), 0, dp(2), 0)
@@ -236,7 +236,7 @@ class MainActivity : Activity() {
             setPadding(dp(4), dp(9), dp(4), dp(9))
             setBackgroundColor(Color.rgb(12,13,25))
         }
-        listOf("▣\nPEDAL", "☷\nPRESETS", "♧\nUSB", "⚙\nAJUSTES").forEachIndexed { i, name ->
+        listOf("▣\nPEDAL", "☷\nTIMBRES", "♧\nUSB", "⚙\nAJUSTES").forEachIndexed { i, name ->
             nav.addView(label(name, 11f, if (i == 0) purple else muted, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(5), dp(3), dp(5), dp(3))
