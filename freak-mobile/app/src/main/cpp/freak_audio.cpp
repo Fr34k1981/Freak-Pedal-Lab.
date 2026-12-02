@@ -9,12 +9,14 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <type_traits>
 
 namespace {
 constexpr uint32_t kCapacity = 1u << 15;
 constexpr uint32_t kMask = kCapacity - 1;
 constexpr int kMaxNodes = 18;
 constexpr int kDelaySize = 48'000;
+static_assert(std::atomic<uint32_t>::is_always_lock_free, "Audio ring requires lock-free 32-bit atomics");
 
 class SampleRing {
 public:
@@ -44,8 +46,11 @@ public:
             const auto index = static_cast<uint32_t>(readPosition_);
             const uint32_t available = w - index;
             if (available < 2) {
+                // Descarta o instante perdido: não deixa a leitura congelada e acumular áudio antigo.
                 dst[i] = 0.0f;
                 underruns_.fetch_add(1, std::memory_order_relaxed);
+                readPosition_ += 1.0;
+                if (readPosition_ >= 4294967296.0) readPosition_ -= 4294967296.0;
                 continue;
             }
             const float fraction = static_cast<float>(readPosition_ - static_cast<double>(index));
