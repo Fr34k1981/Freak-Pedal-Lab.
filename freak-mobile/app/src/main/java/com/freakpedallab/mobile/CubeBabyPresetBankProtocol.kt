@@ -53,7 +53,7 @@ internal object CubeBabyPresetBankProtocol {
         val length = (frame.data[5].toInt() and 0xFF) or
             ((frame.data[6].toInt() and 0xFF) shl 8) or
             ((frame.data[7].toInt() and 0xFF) shl 16)
-        if (memory != MEMORY_BANK || address != BANK_ADDRESS || length != BANK_SIZE) return null
+        if (memory != MEMORY_BANK || address != BANK_ADDRESS.toLong() || length != BANK_SIZE) return null
 
         val bankBytes = frame.data.copyOfRange(8, 8 + BANK_SIZE)
         val slots = (0 until SLOT_COUNT).map { index ->
