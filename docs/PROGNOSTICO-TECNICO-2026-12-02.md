@@ -7,11 +7,11 @@
 - Identificação Cube Baby via CMD_INFO: tentativa somente leitura implementada; ainda depende de resposta da revisão física.
 - Modelos NAM/IR: inspeção básica de arquivos implementada; carregamento NAM, convolução IR e integração OAuth TONE3000 não estão concluídos.
 - Looper e afinador no DSP externo: não implementados; permanecem bypass.
-- Pitch Shifter: protótipo rudimentar, não pronto para uso musical.
+- Pitch Shifter: permanece em bypass técnico; o protótipo anterior não fazia mudança real de altura e foi desativado até existir algoritmo adequado.
 - Controle de parâmetros da pedaleira por MIDI: não validado e escrita permanece bloqueada.
 
 ## Situação do CI
-A execução 46997615796 falhou em 1 dos 23 testes, no reconhecimento da arquitetura NAM. A expressão regular foi corrigida. A atualização 0.30.0 inclui ainda o tratamento de áudio USB mono/multicanal. A nova execução deve aprovar testes Kotlin e compilar o NDK antes de gerar APK. Não considerar aprovado até o GitHub Actions concluir verde.
+A versão 0.30.2 foi aprovada no GitHub Actions (execução 46999909712): testes Kotlin, compilação Android/NDK e upload do APK concluídos com sucesso. Isso valida o build, não o caminho de áudio no hardware. A 0.30.3 acrescenta uma proteção funcional: o Pitch Shifter rudimentar foi desativado e passa a ser explicitamente identificado como bypass técnico.
 
 ## O que falta para uma primeira versão realmente utilizável
 1. Build 0.30.0 verde (testes Kotlin + compilação C++/NDK + APK).
