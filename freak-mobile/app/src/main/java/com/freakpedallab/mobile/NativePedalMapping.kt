@@ -50,6 +50,10 @@ internal object NativePedalMapping {
     fun parameterSlot(effectName: String, controlName: String): Int? =
         parameterSlots[effectName]?.get(controlName)
 
+    private val realtimeImplementedIds = (1..15).toSet()
+
     fun effectId(name: String): Int = ids[name] ?: 0
     fun supports(name: String): Boolean = effectId(name) != 0
+    fun hasRealtimeImplementation(name: String): Boolean = effectId(name) in realtimeImplementedIds
+    fun isTechnicalBypass(name: String): Boolean = effectId(name) in setOf(16, 17, 18)
 }
