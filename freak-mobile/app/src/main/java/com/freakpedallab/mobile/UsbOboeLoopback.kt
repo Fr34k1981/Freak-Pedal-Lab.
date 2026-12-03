@@ -73,7 +73,7 @@ internal object UsbOboeLoopback {
                 "\n\nEntrada: ${input.productName} (ID ${input.id})" +
                 "\nSaída: ${output.productName} (ID ${output.id})" +
                 (if (pairing.usedFallbackRate) "\nAVISO: endpoints não anunciaram taxa comum; Oboe tentará conversão de formato.\n" else "") +
-                "\nDSP EXTERNO: a cadeia selecionada é processada no celular antes da saída USB. Looper e afinador continuam em bypass técnico."
+                "\nDSP EXTERNO: a cadeia selecionada é processada no celular antes da saída USB. Pitch Shifter experimental, Looper e afinador continuam em bypass técnico."
         } catch (error: Exception) {
             "FALHA AO INICIAR OBOE: ${error.javaClass.simpleName} • ${error.message ?: "sem detalhes"}"
         }
