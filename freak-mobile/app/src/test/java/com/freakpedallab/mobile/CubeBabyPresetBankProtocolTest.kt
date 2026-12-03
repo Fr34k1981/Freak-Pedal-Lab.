@@ -40,6 +40,31 @@ class CubeBabyPresetBankProtocolTest {
     }
 
     @Test
+    fun decodesPublishedCapturedPresetBankFixture() {
+        val hex = "05030306056405070808010101000000050304064173185008080101010000000600030a59440b0a0805010101000000"
+        val bankBytes = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        assertEquals(48, bankBytes.size)
+        val content = ByteArray(8 + bankBytes.size)
+        content[0] = 5
+        content[5] = 48
+        bankBytes.copyInto(content, 8)
+
+        val decoded = CubeBabyPresetBankProtocol.decodeResponse(
+            CubeBabySysExProtocol.buildFrame(0x23, content)
+        )
+        assertNotNull(decoded)
+        val (a, b, c) = decoded!!.slots
+        assertEquals(5, a.type)
+        assertEquals(3, a.gain)
+        assertEquals(100, a.volume)
+        assertEquals(3, b.gain)
+        assertEquals(115, b.volume)
+        assertEquals(6, c.type)
+        assertEquals(5, c.cabinet)
+        assertArrayEquals(bankBytes, decoded.raw)
+    }
+
+    @Test
     fun rejectsWrongMemoryAddressOrLength() {
         val content = ByteArray(8 + 48)
         content[0] = 4
