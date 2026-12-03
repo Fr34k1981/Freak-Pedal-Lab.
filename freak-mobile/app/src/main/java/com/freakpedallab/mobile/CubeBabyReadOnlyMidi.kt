@@ -95,8 +95,9 @@ internal object CubeBabyReadOnlyMidi {
                 }
 
                 val received = CountDownLatch(1)
+                val bankReceived = CountDownLatch(1)
                 val response = arrayOfNulls<CubeBabySysExProtocol.Frame>(1)
-                val rawResponse = arrayOfNulls<ByteArray>(1)
+                val bankResponse = arrayOfNulls<CubeBabyPresetBankProtocol.PresetBank>(1)
                 val accumulator = ByteArrayOutputStream()
                 val receiver = object : MidiReceiver() {
                     override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
@@ -110,8 +111,13 @@ internal object CubeBabyReadOnlyMidi {
                                     val frame = CubeBabySysExProtocol.parseSysEx(bytes)
                                     if (frame != null && frame.command == 0x11) {
                                         response[0] = frame
-                                        rawResponse[0] = bytes
                                         received.countDown()
+                                    } else if (frame != null && frame.command == CubeBabyPresetBankProtocol.READ_COMMAND) {
+                                        val bank = CubeBabyPresetBankProtocol.decodeResponse(bytes)
+                                        if (bank != null) {
+                                            bankResponse[0] = bank
+                                            bankReceived.countDown()
+                                        }
                                     }
                                     accumulator.reset()
                                 }
@@ -123,12 +129,29 @@ internal object CubeBabyReadOnlyMidi {
                 val request = CubeBabySysExProtocol.buildInfoRequest()
                 input!!.send(request, 0, request.size)
                 if (!received.await(2500, TimeUnit.MILLISECONDS)) {
-                    callback("MIDI USB ABERTO, MAS SEM RESPOSTA AO CMD_INFO (0x11)\nDispositivo: ${chosen.properties.getString(MidiDeviceInfo.PROPERTY_NAME)}\nPedido SysEx enviado; nenhuma gravação ou alteração foi executada.\nA ausência de resposta não confirma incompatibilidade: pode haver diferenças de porta, firmware ou protocolo.")
+                    callback("MIDI USB ABERTO, MAS SEM RESPOSTA AO CMD_INFO (0x11)\\nDispositivo: ${chosen.properties.getString(MidiDeviceInfo.PROPERTY_NAME)}\\nPedido SysEx enviado; nenhuma gravação ou alteração foi executada.\\nA ausência de resposta não confirma incompatibilidade: pode haver diferenças de porta, firmware ou protocolo.")
                     return@Thread
                 }
                 val frame = response[0]!!
                 val signature = String(frame.data, 0, minOf(14, frame.data.size), Charsets.US_ASCII)
-                callback("RESPOSTA DE IDENTIFICAÇÃO MIDI RECEBIDA\nDispositivo Android: ${chosen.properties.getString(MidiDeviceInfo.PROPERTY_NAME) ?: "USB MIDI"}\nAssinatura: ${signature}\nCMD: 0x11 • Checksum SysEx válido\nDados: ${frame.data.joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }}\n\nIMPORTANTE: identificação recebida; mapa de memória e compatibilidade do modelo ainda não foram validados. Nenhum preset, IR ou firmware foi alterado.")
+                if (!signature.contains("CubeBaby", ignoreCase = true)) {
+                    callback("IDENTIFICAÇÃO RECEBIDA, MODELO NÃO CONFIRMADO\\nAssinatura: ${signature}\\nA leitura A/B/C foi bloqueada porque o perfil do modelo não foi confirmado. Nenhuma escrita foi executada.")
+                    return@Thread
+                }
+
+                // Leitura documentada: memória 5, endereço 0, 48 bytes. Nenhuma escrita.
+                Thread.sleep(100)
+                val bankRequest = CubeBabyPresetBankProtocol.buildReadRequest()
+                input!!.send(bankRequest, 0, bankRequest.size)
+                if (!bankReceived.await(2500, TimeUnit.MILLISECONDS)) {
+                    callback("IDENTIFICAÇÃO CONFIRMADA; LEITURA A/B/C SEM RESPOSTA\\nAssinatura: ${signature}\\nA consulta somente leitura de 48 bytes foi enviada, mas não houve resposta validada. Nenhum dado foi escrito.")
+                    return@Thread
+                }
+                val bank = bankResponse[0]!!
+                val report = bank.slots.joinToString("\\n\\n") { slot ->
+                    "PRESET ${slot.name}\\nTipo: ${slot.type} • Ganho: ${slot.gain} • Tone: ${slot.tone}\\nReverb: ${slot.reverb} • Feedback: ${slot.feedback} • Volume: ${slot.volume}\\nTime: ${slot.time} • Mix: ${slot.mix} • Mod: ${slot.modulation}\\nCabinet/IR: ${slot.cabinet} • IR: ${slot.irEnabled} • Delay: ${slot.delayEnabled} • Tone: ${slot.toneEnabled}\\nRAW: ${slot.raw.joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }}"
+                }
+                callback("CUBE BABY IDENTIFICADO + BANCO A/B/C LIDO\\nAssinatura: ${signature}\\nLeitura validada: 3 presets / 48 bytes / checksum SysEx válido.\\n\\n${report}\\n\\nSEGURANÇA: operação somente leitura. Nenhum preset, IR ou firmware foi alterado.")
             } catch (error: Exception) {
                 callback("DIAGNÓSTICO MIDI INTERROMPIDO\n${error.javaClass.simpleName}: ${error.message ?: "sem detalhes"}\nNenhuma escrita de memória foi solicitada.")
             } finally {
