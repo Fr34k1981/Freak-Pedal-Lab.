@@ -99,7 +99,7 @@ class MainActivity : Activity() {
         unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
         unicornBadge.addView(label("MAGIC", 8f, cyan, true))
         header.addView(unicornBadge)
-        header.addView(label("MOBILE 0.30.4", 10f, purple, true))
+        header.addView(label("MOBILE 0.31.0", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("PEDAL", "AMPLIFICADORES", "EFEITOS", "IR CAB", "PRESETS").forEach { item ->
@@ -321,11 +321,14 @@ class MainActivity : Activity() {
                 page.addView(section("OBoe • PROCESSAMENTO EXTERNO USB"))
                 page.addView(action("INICIAR DSP EXTERNO • CADEIA ATUAL") {
                     if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                        output.text = "Abrindo entrada e saída USB nativas..."
-                        output.text = UsbOboeLoopback.start(this)
+                        output.text = "Abrindo entrada e saída USB nativas em segundo plano..."
+                        Thread {
+                            val result = UsbOboeLoopback.start(this)
+                            runOnUiThread { if (!isFinishing) output.text = result }
+                        }.start()
                     } else {
                         requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 4102)
-                        output.text = "Autorize a captura de áudio e toque novamente em INICIAR DSP EXTERNO."
+                        output.text = "Autorize a captura de áudio e depois toque novamente em INICIAR DSP EXTERNO."
                     }
                 }, LinearLayout.LayoutParams(-1, dp(48)))
                 page.addView(action("ESTATÍSTICAS DO LOOPBACK") {
@@ -337,7 +340,7 @@ class MainActivity : Activity() {
                 page.addView(label("O áudio entra pela USB, passa pela cadeia virtual selecionada no DSP nativo e retorna à saída USB. Não usa microfone nem alto-falante internos como fallback. Para aplicar mudanças na cadeia, pare e inicie novamente. Looper e afinador ainda ficam em bypass; latência e estabilidade precisam de teste físico.", 10f, Color.rgb(255,190,55)))
                 scanDevices()
             }
-            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.24.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
+            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.31.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
         }
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.rgb(12, 13, 25)) }
         listOf("PEDAL", "AMP", "EFEITOS", "CATÁLOGO", "IR CAB", "PRESETS").forEach { raw ->
@@ -657,7 +660,7 @@ class MainActivity : Activity() {
     }
 
     private fun showAboutDialog() {
-        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.24.0")
+        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.31.0")
             .setMessage("Editor local e presets demonstrativos. A identificação MIDI CMD_INFO é somente leitura; controle de parâmetros e gravação na pedaleira permanecem bloqueados até validar o protocolo desta revisão.\n\nA pesquisa online ainda não é uma IA que analisa e converte timbres automaticamente.")
             .setPositiveButton("Entendi", null).show()
     }
@@ -1152,10 +1155,14 @@ class MainActivity : Activity() {
     }
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 4101) {
-            output.text = if (grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
-                "Permissão concedida. Toque novamente em TESTAR ENTRADA DE ÁUDIO USB."
-            else "Permissão negada. A captura USB não foi executada."
+        if (requestCode == 4101 || requestCode == 4102) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+            output.text = when {
+                !granted -> "Permissão negada. Nenhuma captura foi iniciada."
+                requestCode == 4101 -> "Permissão concedida. Toque novamente em TESTAR ENTRADA DE ÁUDIO USB."
+                else -> "Permissão concedida. Toque novamente em INICIAR DSP EXTERNO."
+            }
         }
     }
 
