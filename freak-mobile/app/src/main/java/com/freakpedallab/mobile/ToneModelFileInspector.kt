@@ -42,7 +42,7 @@ internal object ToneModelFileInspector {
         }
         val architecture = Regex("\"architecture\"\\s*:\\s*\"([^\"]+)\"")
             .find(text)?.groupValues?.getOrNull(1)
-        return Report(true, "NAM", "Estrutura NAM reconhecida. Modelo inspecionado, mas ainda não carregado nem executado no DSP.", architecture = architecture)
+        return Report(true, "NAM", "Estrutura NAM reconhecida. Modelo inspecionado, mas ainda não foi carregado nem executado no DSP.", architecture = architecture)
     }
 
     private fun inspectWav(bytes: ByteArray): Report {
