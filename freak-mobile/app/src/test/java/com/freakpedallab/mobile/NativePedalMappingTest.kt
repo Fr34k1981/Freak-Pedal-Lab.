@@ -22,6 +22,14 @@ class NativePedalMappingTest {
     }
 
     @Test
+    fun pitchShifterLooperAndTunerAreExplicitlyTechnicalBypass() {
+        assertTrue(NativePedalMapping.isTechnicalBypass("Oitavador / Pitch Shifter"))
+        assertTrue(NativePedalMapping.isTechnicalBypass("Looper"))
+        assertTrue(NativePedalMapping.isTechnicalBypass("Afinador (Tuner)"))
+        assertTrue(!NativePedalMapping.hasRealtimeImplementation("Oitavador / Pitch Shifter"))
+    }
+
+    @Test
     fun utilityEffectsRemainMappedButAreExplicitlyBypassedInNativeEngine() {
         assertEquals(17, NativePedalMapping.effectId("Looper"))
         assertEquals(18, NativePedalMapping.effectId("Afinador (Tuner)"))
