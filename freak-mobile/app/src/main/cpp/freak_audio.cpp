@@ -120,7 +120,7 @@ public:
             for (int p = 0; p < 4; ++p) {
                 config_[i].p[p].store(std::clamp(params[i * 4 + p], 0.0f, 100.0f), std::memory_order_relaxed);
             }
-            if (ids[i] == 17 || ids[i] == 18) ++bypassed; // Looper e afinador ainda não processam áudio.
+            if (ids[i] == 16 || ids[i] == 17 || ids[i] == 18) ++bypassed; // Pitch Shifter experimental, Looper e afinador permanecem em bypass.
         }
         count_.store(count, std::memory_order_release);
         char report[160];
@@ -276,11 +276,8 @@ private:
                 s.gate += (target > s.gate ? attack : release) * (target - s.gate);
                 return x * s.gate;
             }
-            case 16: { // Pitch shifter provisório: oitava superior aproximada, não algoritmo de estúdio
-                const float mix = unit(p2);
-                const float octave = std::clamp(std::abs(x) * 2.0f - 0.5f, -1.0f, 1.0f);
-                return x * (1.0f - mix) + octave * mix;
-            }
+            case 16: // Pitch Shifter: bypass até existir algoritmo real de mudança de altura.
+                return x;
             case 17: // Looper: aguardando motor de gravação/transporte
             case 18: // Tuner: utilidade, não altera o áudio nesta etapa
             default:
