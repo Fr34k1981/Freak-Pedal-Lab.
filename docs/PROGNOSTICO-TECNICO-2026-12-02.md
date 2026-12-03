@@ -11,10 +11,10 @@
 - Controle de parâmetros da pedaleira por MIDI: não validado e escrita permanece bloqueada.
 
 ## Situação do CI
-A versão 0.30.2 foi aprovada no GitHub Actions (execução 46999909712): testes Kotlin, compilação Android/NDK e upload do APK concluídos com sucesso. Isso valida o build, não o caminho de áudio no hardware. A 0.30.3 acrescenta uma proteção funcional: o Pitch Shifter rudimentar foi desativado e passa a ser explicitamente identificado como bypass técnico.
+A versão 0.30.3 foi aprovada no GitHub Actions (execução 47000892149): testes automatizados, compilação Android/NDK e upload do APK concluídos com sucesso. Isso valida o build, não o caminho de áudio no hardware. A 0.30.3 mantém Pitch Shifter, Looper e afinador em bypass técnico. A 0.30.4 amplia o buffer do Delay para sustentar até 750 ms em toda a faixa de amostragem aceita (8–192 kHz); sua validação de CI ainda está pendente.
 
 ## O que falta para uma primeira versão realmente utilizável
-1. Build 0.30.0 verde (testes Kotlin + compilação C++/NDK + APK).
+1. Build 0.30.4 verde (testes automatizados + compilação C++/NDK + APK).
 2. Uma sessão física no POCO X6: provar entrada e saída USB simultâneas, som audível, rota correta e ausência de fallback interno.
 3. Medir 10 minutos de áudio contínuo, latência de ida e volta, XRuns/underruns, desconexão e reconexão.
 4. Corrigir incompatibilidades descobertas no teste físico e repetir somente os testes afetados.
