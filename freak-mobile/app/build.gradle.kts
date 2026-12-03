@@ -10,8 +10,8 @@ android {
         applicationId = "com.freakpedallab.mobile"
         minSdk = 26
         targetSdk = 35
-        versionCode = 36
-        versionName = "0.30.2"
+        versionCode = 37
+        versionName = "0.30.3"
         externalNativeBuild {
             cmake { arguments += listOf("-DANDROID_STL=c++_shared") }
         }
