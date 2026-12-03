@@ -16,7 +16,11 @@ namespace {
 constexpr uint32_t kCapacity = 1u << 15;
 constexpr uint32_t kMask = kCapacity - 1;
 constexpr int kMaxNodes = 18;
-constexpr int kDelaySize = 48'000;
+constexpr int kMaxSampleRate = 192'000;
+constexpr int kMaxDelayMs = 750;
+// Reserva o atraso máximo de 750 ms mesmo na maior taxa aceita pelo backend.
+constexpr int kDelaySize = (kMaxSampleRate * kMaxDelayMs / 1000) + 1;
+static_assert(kDelaySize > kMaxSampleRate * kMaxDelayMs / 1000, "Delay buffer must cover the full configured delay");
 static_assert(std::atomic<uint32_t>::is_always_lock_free, "Audio ring requires lock-free 32-bit atomics");
 
 class SampleRing {
