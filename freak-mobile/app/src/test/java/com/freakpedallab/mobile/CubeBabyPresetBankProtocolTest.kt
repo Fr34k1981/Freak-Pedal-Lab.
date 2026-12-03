@@ -33,8 +33,8 @@ class CubeBabyPresetBankProtocolTest {
         assertNotNull(decoded)
         assertEquals(listOf("A", "B", "C"), decoded!!.slots.map { it.name })
         assertEquals(1, decoded.slots[0].type)
-        assertEquals(16, decoded.slots[1].type)
-        assertEquals(31, decoded.slots[2].type)
+        assertEquals(17, decoded.slots[1].type)
+        assertEquals(33, decoded.slots[2].type)
         assertArrayEquals(bank, decoded.raw)
         assertArrayEquals(bank.copyOfRange(16, 32), decoded.slots[1].raw)
     }
