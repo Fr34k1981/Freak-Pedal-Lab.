@@ -14,7 +14,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 
-/** Pedalboard UI. Control writes remain local; USB diagnostic sends only a read-only CMD_INFO request. */
+/** Pedalboard UI. Control writes remain local; USB diagnostics identify the pedal and read the A/B/C preset bank without writing. */
 class MainActivity : Activity() {
     private lateinit var usbManager: UsbManager
     private lateinit var output: TextView
@@ -299,7 +299,7 @@ class MainActivity : Activity() {
                     output.text = "Abrindo MIDI USB: identificação e leitura somente leitura dos 3 presets A/B/C (48 bytes). Nenhuma gravação será feita..."
                     CubeBabyReadOnlyMidi.identify(this) { result -> runOnUiThread { output.text = result } }
                 }, LinearLayout.LayoutParams(-1, dp(48)))
-                page.addView(label("Este teste envia apenas uma consulta de identificação SysEx. Não grava preset, IR, memória ou firmware.", 10f, muted))
+                page.addView(label("Este teste identifica o pedal e consulta os 3 presets A/B/C (48 bytes) em modo somente leitura. Não grava nem altera preset, IR ou firmware.", 10f, muted))
                 page.addView(section("TESTES ATIVOS • SEM COMANDOS DE CONFIGURAÇÃO"))
                 page.addView(action("MONITORAR MIDI IN • 5 SEGUNDOS") {
                     output.text = "Monitorando somente MIDI IN por 5 segundos. Nenhuma mensagem será enviada."
