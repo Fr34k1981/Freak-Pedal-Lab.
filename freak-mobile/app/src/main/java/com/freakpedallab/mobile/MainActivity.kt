@@ -780,6 +780,7 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(6) })
 
         page.addView(label("CATÁLOGO COMPLETO • 18 PEDAIS", 17f, Color.WHITE, true).apply { setPadding(0, dp(18), 0, dp(5)) })
+        page.addView(label("No modo DSP externo, o processamento ocorre no celular. A indicação Cube Baby identifica efeitos também existentes no pedal, não significa que os controles já sejam enviados ao hardware.", 10f, Color.rgb(255,190,55)))
         page.addView(label("Toque em ADICIONAR para inserir qualquer pedal na sua cadeia. Cada item possui controles configuráveis e estado independente.", 10f, muted))
         PedalEffectsCatalog.groups.forEach { group ->
             page.addView(label(group.name.uppercase(), 14f, cyan, true).apply { setPadding(0, dp(14), 0, dp(6)) })
@@ -800,7 +801,7 @@ class MainActivity : Activity() {
                 val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 head.addView(label(effect.name, 13f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
                 head.addView(label(when (effect.support) {
-                    PedalEffectsCatalog.Support.NATIVE -> "NATIVO CUBE BABY"
+                    PedalEffectsCatalog.Support.NATIVE -> "TAMBÉM NA CUBE BABY"
                     PedalEffectsCatalog.Support.UTILITY -> "UTILIDADE"
                     else -> "EXPANSÃO FREAK"
                 }, 8f, tint, true))
@@ -813,7 +814,7 @@ class MainActivity : Activity() {
             }
         }
         page.addView(label("ESTADO DE IMPLEMENTAÇÃO", 12f, Color.rgb(255,190,55), true).apply { setPadding(0, dp(12), 0, dp(4)) })
-        page.addView(label("Esta etapa implementa seleção, organização por arrastar, liga/desliga e armazenamento dos parâmetros no celular. A cadeia pode ser processada pelo DSP nativo no modo USB externo; 16 efeitos têm algoritmos iniciais, enquanto Looper e afinador permanecem em bypass. A comunicação de controle com a Cube Baby ainda está em investigação e nenhum comando de configuração é enviado ao hardware.", 10f, muted))
+        page.addView(label("Esta etapa implementa seleção, organização por arrastar, liga/desliga e armazenamento dos parâmetros no celular. No modo USB externo, 15 efeitos têm processamento DSP inicial no celular. Pitch Shifter ainda está em bypass experimental; Looper e afinador também permanecem em bypass técnico. A comunicação de controle com a Cube Baby ainda está em investigação e nenhum comando de configuração é enviado ao hardware.", 10f, muted))
     }
 
     private fun showVirtualPedalControls(effect: PedalEffectsCatalog.Effect) {
