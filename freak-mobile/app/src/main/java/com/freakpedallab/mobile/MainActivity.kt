@@ -99,7 +99,7 @@ class MainActivity : Activity() {
         unicornBadge.addView(label("🦄", 27f, Color.WHITE, true))
         unicornBadge.addView(label("MAGIC", 8f, cyan, true))
         header.addView(unicornBadge)
-        header.addView(label("MOBILE 0.31.0", 10f, purple, true))
+        header.addView(label("MOBILE 0.32.0", 10f, purple, true))
         page.addView(header)
         val quickMenu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("PEDAL", "AMPLIFICADORES", "EFEITOS", "IR CAB", "PRESETS").forEach { item ->
@@ -295,8 +295,8 @@ class MainActivity : Activity() {
                     output.text = AndroidAudioRouteInspector.describe(this)
                 }, LinearLayout.LayoutParams(-1, dp(48)))
                 page.addView(section("IDENTIFICAÇÃO MIDI • SOMENTE LEITURA"))
-                page.addView(action("IDENTIFICAR CUBE BABY VIA MIDI") {
-                    output.text = "Abrindo MIDI USB e enviando somente o pedido de identificação CMD_INFO..."
+                page.addView(action("IDENTIFICAR + LER PRESETS A/B/C") {
+                    output.text = "Abrindo MIDI USB: identificação e leitura somente leitura dos 3 presets A/B/C (48 bytes). Nenhuma gravação será feita..."
                     CubeBabyReadOnlyMidi.identify(this) { result -> runOnUiThread { output.text = result } }
                 }, LinearLayout.LayoutParams(-1, dp(48)))
                 page.addView(label("Este teste envia apenas uma consulta de identificação SysEx. Não grava preset, IR, memória ou firmware.", 10f, muted))
@@ -340,7 +340,7 @@ class MainActivity : Activity() {
                 page.addView(label("O áudio entra pela USB, passa pela cadeia virtual selecionada no DSP nativo e retorna à saída USB. Não usa microfone nem alto-falante internos como fallback. Para aplicar mudanças na cadeia, pare e inicie novamente. Looper e afinador ainda ficam em bypass; latência e estabilidade precisam de teste físico.", 10f, Color.rgb(255,190,55)))
                 scanDevices()
             }
-            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.31.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
+            "AJUSTES" -> { page.addView(label("FREAK PEDAL LAB MOBILE • 0.32.0", 15f, cyan, true)); page.addView(action("SOBRE E SEGURANÇA") { showAboutDialog() }, LinearLayout.LayoutParams(-1, dp(48))) }
         }
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.rgb(12, 13, 25)) }
         listOf("PEDAL", "AMP", "EFEITOS", "CATÁLOGO", "IR CAB", "PRESETS").forEach { raw ->
@@ -660,8 +660,8 @@ class MainActivity : Activity() {
     }
 
     private fun showAboutDialog() {
-        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.31.0")
-            .setMessage("Editor local e presets demonstrativos. A identificação MIDI CMD_INFO é somente leitura; controle de parâmetros e gravação na pedaleira permanecem bloqueados até validar o protocolo desta revisão.\n\nA pesquisa online ainda não é uma IA que analisa e converte timbres automaticamente.")
+        AlertDialog.Builder(this).setTitle("Freak Pedal Lab 0.32.0")
+            .setMessage("Editor local e presets demonstrativos. A identificação MIDI e a leitura A/B/C (memória 5, 48 bytes) são somente leitura. A gravação de presets, parâmetros e IR continua bloqueada até validar a compatibilidade física desta revisão.\n\nA pesquisa online ainda não é uma IA que analisa e converte timbres automaticamente.")
             .setPositiveButton("Entendi", null).show()
     }
 
